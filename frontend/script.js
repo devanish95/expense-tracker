@@ -4618,24 +4618,3 @@ function commitDates(start, end) {
 }
 $("clearRange").onclick = () => commitDates("","");
 $("applyRange").onclick = () => commitDates(firstDay,lastDay || firstDay);
-
-// Limit expensive backdrop work to stationary frames on smaller screens.
-// The currency symbols keep their original animation throughout.
-(() => {
-  const mobile = matchMedia("(max-width: 768px), (pointer: coarse) and (max-width: 1100px)");
-  const root = document.documentElement;
-  let timer;
-  function restoreGlass() {
-    clearTimeout(timer);
-    timer = undefined;
-    root.classList.remove("mobile-in-motion");
-  }
-  function scrolling() {
-    if (!mobile.matches) return;
-    if (timer === undefined) root.classList.add("mobile-in-motion");
-    clearTimeout(timer);
-    timer = setTimeout(restoreGlass, 180);
-  }
-  document.addEventListener("scroll", scrolling, { capture: true, passive: true });
-  window.addEventListener("pagehide", restoreGlass);
-})();
