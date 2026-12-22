@@ -3309,6 +3309,7 @@ const txInfo = $("txPageInfo");
 function updatePager(busy = false) {
   dashboardSection.dataset.page = busy ? "pending" : "ready";
   $("txListContainer").setAttribute("aria-busy", String(busy));
+  updateExportButton();
   if (txNav) txNav.hidden = txPages <= 1;
   if (txPrevious) txPrevious.disabled = busy || txPage <= 1;
   if (txNext) txNext.disabled = busy || txPage >= txPages;
@@ -3316,11 +3317,113 @@ function updatePager(busy = false) {
   txList?.setAttribute("aria-busy", String(busy));
 }
 
-async function loadPage(page) {
-  const request = ++pageRequest;
-  const query = new URLSearchParams({ page: String(page) });
+const txSearch = $("txSearch");
+const txFrom = $("txFrom");
+const txTo = $("txTo");
+const txFeedback = $("txFeedback");
+const downloadTx = $("downloadTx");
+let searchTimer;
+let exporting = false;
+let exportEpoch = 0;
+let appliedFilters = { search: "", from: "", to: "" };
+
+function transactionQuery() {
+  const query = new URLSearchParams();
   if (currentTypeFilter !== "all") query.set("type", currentTypeFilter);
   if (currentCategoryFilter !== "all") query.set("category", currentCategoryFilter);
+  for (const [key, value] of Object.entries(appliedFilters)) {
+    if (value) query.set(key, value);
+  }
+  return query;
+}
+
+function applyTransactionFilters() {
+  clearTimeout(searchTimer);
+  if (!txFrom.validity.valid || !txTo.validity.valid ||
+      (txFrom.value && txTo.value && txFrom.value > txTo.value)) {
+    txFeedback.textContent = "Check the dates. From must be on or before To.";
+    downloadTx.disabled = true;
+    return;
+  }
+  txFeedback.textContent = "";
+  appliedFilters = { search: txSearch.value.trim(), from: txFrom.value, to: txTo.value };
+  loadPage(1);
+}
+
+function resetReport() {
+  clearTimeout(searchTimer);
+  txSearch.value = txFrom.value = txTo.value = txFeedback.textContent = "";
+  appliedFilters = { search: "", from: "", to: "" };
+}
+
+txSearch.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  downloadTx.disabled = true;
+  searchTimer = setTimeout(applyTransactionFilters, 300);
+});
+txSearch.addEventListener("keydown", event => {
+  if (event.key === "Enter") applyTransactionFilters();
+});
+for (const field of [txFrom, txTo]) field.addEventListener("change", applyTransactionFilters);
+$("clearTxFilters").addEventListener("click", () => {
+  resetReport();
+  currentTypeFilter = currentCategoryFilter = "all";
+  filterButtons.forEach(b => b.classList.toggle("active", b.dataset.typeFilter === "all"));
+  populateCategoryFilter();
+  loadPage(1);
+});
+
+function csvCell(value) {
+  let text = String(value ?? "");
+  // Keep user-entered labels as plain text in spreadsheets.
+  if (/^\s*[=+@\-＝＋－＠]|^[\t\r\n]/u.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+downloadTx.addEventListener("click", async () => {
+  if (!currentUser || exporting) return;
+  const epoch = exportEpoch;
+  const query = transactionQuery();
+  exporting = downloadTx.disabled = true;
+  try {
+    // Omitting page returns all matches for the signed-in user.
+    const data = await apiRequest("/transactions?" + query, { cache: "no-store" });
+    if (epoch !== exportEpoch) return;
+    if (!Array.isArray(data.transactions)) throw new Error();
+    if (!data.transactions.length) return showToast("No matching transactions to export.");
+    const lines = ["Date,Type,Category,Description,Amount (INR)"];
+    for (const row of data.transactions) {
+      lines.push([new Date(row.date).toISOString().slice(0, 10), row.type, row.category,
+        row.description, Number(row.amount).toFixed(2)].map(csvCell).join(","));
+    }
+    const blob = new Blob(["\uFEFF", lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "transactions-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  } catch {
+    if (epoch === exportEpoch) showToast("CSV export failed. Try a shorter date range.", "error");
+  } finally {
+    if (epoch === exportEpoch) {
+      exporting = false;
+      updateExportButton();
+    }
+  }
+});
+
+function updateExportButton() {
+  downloadTx.disabled = exporting || !!txFeedback.textContent || !txTotal ||
+    dashboardSection.dataset.page === "pending" || txSearch.value.trim() !== appliedFilters.search;
+}
+
+async function loadPage(page) {
+  const request = ++pageRequest;
+  const query = transactionQuery();
+  query.set("page", String(page));
+  const filtered = query.size > 1;
   updatePager(true);
   try {
     const data = await apiRequest("/transactions?" + query, { cache: "no-store" });
@@ -3332,6 +3435,8 @@ async function loadPage(page) {
     txPage = data.page;
     txPages = data.totalPages;
     txTotal = data.total;
+    emptyState.querySelector(".empty-text").textContent = filtered ? "No matching transactions." : "No transactions recorded yet.";
+    emptyState.querySelector(".empty-subtext").textContent = filtered ? "Change or clear the filters." : "Add your first income or expense to start tracking!";
     transactions = data.transactions;
     renderTransactions();
     const container = $("txListContainer");
@@ -4150,6 +4255,9 @@ function handleGoogleCredentialResponse(
 
 
 function logout() {
+  ++exportEpoch;
+  exporting = false;
+  resetReport();
   ++pageRequest;
   ++summaryRequest;
   dashboardRows = [];
@@ -4348,7 +4456,7 @@ filterButtons.forEach(
           }
         );
 
-        loadPage(1);
+        applyTransactionFilters();
       }
     );
   }
@@ -4360,7 +4468,7 @@ categoryFilter?.addEventListener(
     currentCategoryFilter =
       categoryFilter.value;
 
-    loadPage(1);
+    applyTransactionFilters();
   }
 );
 

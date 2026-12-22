@@ -16,22 +16,38 @@ function parseAmount(value) {
 
 const getTransactions = async (req, res) => {
   try {
-    const { type, category } = req.query;
-
-    const query = {
-      user: req.user._id
-    };
-
+    const { type, category, search = '', from = '', to = '' } = req.query;
+    const query = { user: req.user._id };
+    if ([type, category, search, from, to].some(v => v !== undefined && typeof v !== 'string')
+        || search.length > 100) {
+      return res.status(400).json({ success: false, message: 'Invalid transaction filters.' });
+    }
     if (type && ['income', 'expense'].includes(type.toLowerCase())) {
       query.type = type.toLowerCase();
     }
-
-    if (
-      category &&
-      category.trim() !== '' &&
-      category.toLowerCase() !== 'all'
-    ) {
+    if (category && category.trim() && category.toLowerCase() !== 'all') {
       query.category = category.trim();
+    }
+
+    if (search.trim()) {
+      const literal = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const match = new RegExp(literal, 'i');
+      query.$or = [{ description: match }, { category: match }];
+    }
+
+    // Match the UTC calendar days used by the transaction date input.
+    const validDay = value => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const date = new Date(value);
+      return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    };
+    if ((from && !validDay(from)) || (to && !validDay(to)) || (from && to && from > to)) {
+      return res.status(400).json({ success: false, message: 'Check the start and end dates.' });
+    }
+    if (from || to) {
+      query.date = {};
+      if (from) query.date.$gte = new Date(from);
+      if (to) query.date.$lt = new Date(Date.parse(to) + 86400000);
     }
 
     const order = { date: -1, createdAt: -1, _id: -1 };

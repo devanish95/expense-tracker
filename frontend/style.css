@@ -5863,3 +5863,25 @@ body:has(#themeToggleInput:checked) #dashboardSection {
 }
 .budget-panel[aria-busy="true"] strong { display: block; width: 100%; }
 .budget-panel[aria-busy="true"] .budget-status { min-width: min(14rem, 100%); }
+
+/* Transaction search, date range and export */
+.tx-tools { display: grid; gap: 12px; margin: 0 0 18px; min-width: 0; }
+.tx-tools .form-control { min-width: 0; width: 100%; height: 42px; padding: 8px 12px; font-size: .9rem; }
+.tx-dates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.tx-dates label { display: grid; gap: 6px; font-weight: 600; font-size: .8rem; min-width: 0; }
+.tx-dates input { color-scheme: dark; }
+.tx-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.tx-actions button { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; color: inherit; cursor: pointer; padding: 10px 0; font: inherit; font-size: .86rem; }
+#downloadTx { border: 1px solid #22b8db66; background: #22b8db14; color: #62dbf7; border-radius: 10px; padding: 10px 14px; font-weight: 600; }
+#downloadTx:disabled { opacity: .55; cursor: default; }
+#downloadTx:enabled:hover { background: #22b8db32; }
+#clearTxFilters:hover { text-decoration: underline; }
+#txFeedback:empty { display: none; }
+#txFeedback { color: #ff988f; }
+body:has(#themeToggleInput:checked) .tx-dates input { color-scheme: light; }
+body:has(#themeToggleInput:checked) #downloadTx { color: #065e82; }
+body:has(#themeToggleInput:checked) #txFeedback { color: #ae2424; }
+@media (max-width: 460px) {
+  .tx-dates { grid-template-columns: minmax(0,1fr); }
+  .tx-tools .form-control { font-size: 16px; }
+}

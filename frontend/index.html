@@ -1190,6 +1190,23 @@
 
             </div>
 
+            <div class="tx-tools">
+              <input type="search" id="txSearch" class="form-control" maxlength="100"
+                placeholder="Search description or category" aria-label="Search description or category">
+              <div class="tx-dates">
+                <label>From<input type="date" class="form-control" id="txFrom" max="9999-12-31"></label>
+                <label>To<input type="date" class="form-control" id="txTo" max="9999-12-31"></label>
+              </div>
+              <div class="tx-actions">
+                <button type="button" id="clearTxFilters">Clear filters</button>
+                <button type="button" id="downloadTx" title="Export all matching pages">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+                  Export CSV
+                </button>
+              </div>
+              <small id="txFeedback" role="status"></small>
+            </div>
+
             <div class="load-rows" aria-hidden="true">
               <i></i><i></i><i></i><i></i>
             </div>
