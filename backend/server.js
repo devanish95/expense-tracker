@@ -1,119 +1,122 @@
-const express = require('express');
-const cors = require('cors');
-const path = require('path');
-const dotenv = require('dotenv');
+const express = require("express");
+const cors = require("cors");
+const path = require("path");
+const dotenv = require("dotenv");
 
+// Load environment variables
 dotenv.config({
-  path: path.join(__dirname, '.env')
+  path: path.join(__dirname, ".env")
 });
 
+// Import routes
+const authRoutes = require("./routes/authRoutes");
+
+const transactionRoutes = require(
+  "./routes/transactionRoutes"
+);
+
+const budgetRoutes = require(
+  "./routes/budgetRoutes"
+);
+
+// Initialize Express
 const app = express();
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-app.use(
-  '/api/auth',
-  require('./routes/authRoutes')
-);
+// Authentication routes
+app.use("/api/auth", authRoutes);
 
-app.use(
-  '/api/transactions',
-  require('./routes/transactionRoutes')
-);
+// Transaction routes
+app.use("/api/transactions", transactionRoutes);
 
+// Budget routes
+app.use("/api/budget", budgetRoutes);
+
+// Frontend directory
 const frontendPath = path.join(
   __dirname,
-  '../frontend'
+  "../frontend"
 );
 
-app.use(
-  express.static(frontendPath)
-);
+// Serve static files
+app.use(express.static(frontendPath));
 
-app.get('/', (req, res) => {
+// Home page
+app.get("/", (req, res) => {
   res.sendFile(
-    path.join(frontendPath, 'index.html')
+    path.join(frontendPath, "index.html")
   );
 });
 
-app.get('/*.html', (req, res) => {
-  const fileName =
-    path.basename(req.path);
+// Serve HTML pages
+app.get("/*.html", (req, res) => {
+  const fileName = path.basename(req.path);
 
-  const filePath =
-    path.join(
-      frontendPath,
-      fileName
-    );
+  const filePath = path.join(
+    frontendPath,
+    fileName
+  );
 
-  res.sendFile(
-    filePath,
-    (error) => {
-      if (error) {
-        res
-          .status(404)
-          .send('Page not found');
-      }
+  res.sendFile(filePath, (error) => {
+    if (error) {
+      res.status(404).send("Page not found");
     }
-  );
+  });
 });
 
-app.use('/api/*', (req, res) => {
+// Handle unknown API routes
+app.use("/api/*", (req, res) => {
   res.status(404).json({
     success: false,
-    message:
-      `API endpoint ${req.originalUrl} not found`
+    message: "API endpoint not found"
   });
 });
 
+// Global error handler
 app.use((err, req, res, next) => {
-  console.error(
-    'Server error:',
-    err.stack
-  );
+  console.error("Server error:", err.stack);
 
-  res.status(
-    err.status || 500
-  ).json({
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  res.status(err.status || 500).json({
     success: false,
-    message:
-      err.message ||
-      'Internal Server Error'
+    message: "Something went wrong. Please try again."
   });
 });
 
-const PORT =
-  process.env.PORT || 5000;
+// Server port
+const PORT = process.env.PORT || 5000;
 
-if (
-  process.env.NODE_ENV !==
-  'production'
-) {
-  const connectDB =
-    require('./config/db');
+// Start server when executed directly
+if (require.main === module) {
+  const connectDB = require("./config/db");
 
   connectDB()
     .then(() => {
-      app.listen(
-        PORT,
-        () => {
-          console.log(
-            `Expense Tracker Server is running on port ${PORT}`
-          );
+      app.listen(PORT, () => {
+        console.log(
+          `Expense Tracker Server is running on port ${PORT}`
+        );
 
-          console.log(
-            `Local URL: http://localhost:${PORT}`
-          );
-        }
-      );
+        console.log(
+          `Local URL: http://localhost:${PORT}`
+        );
+      });
     })
     .catch((error) => {
       console.error(
-        'Failed to connect to MongoDB:',
+        "Failed to connect to MongoDB:",
         error.message
       );
+
+      process.exitCode = 1;
     });
 }
 
+// Export for Vercel
 module.exports = app;

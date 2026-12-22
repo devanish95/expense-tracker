@@ -1,23 +1,34 @@
-const express = require('express');
+const express = require("express");
 
 const router = express.Router();
 
 const {
   getTransactions,
+  getTransactionSummary,
   addTransaction,
   updateTransaction,
   deleteTransaction
-} = require('../controllers/transactionController');
+} = require("../controllers/transactionController");
 
-const { protect } = require('../middleware/authMiddleware');
+const {
+  protect
+} = require("../middleware/authMiddleware");
 
+// Authentication required
 router.use(protect);
 
-router.route('/')
+// Dashboard summary
+router.get("/summary", getTransactionSummary);
+
+// Get and add transactions
+router
+  .route("/")
   .get(getTransactions)
   .post(addTransaction);
 
-router.route('/:id')
+// Update and delete transactions
+router
+  .route("/:id")
   .put(updateTransaction)
   .delete(deleteTransaction);
 

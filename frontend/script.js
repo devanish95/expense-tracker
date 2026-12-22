@@ -3,6 +3,7 @@ const API_URL = "/api";
 let authToken = localStorage.getItem("authToken");
 let currentUser = null;
 let transactions = [];
+let dashboardRows = [];
 let currentTypeFilter = "all";
 let currentCategoryFilter = "all";
 let editingTransactionId = null;
@@ -711,36 +712,18 @@ function getBudgetStorageKey() {
   return `expenseTrackerBudget:${userKey}:${monthKey}`;
 }
 
-function getStoredBudget() {
-  const stored =
-    localStorage.getItem(
-      getBudgetStorageKey()
-    );
-
-  const value =
-    Number(stored);
-
-  return Number.isFinite(
-    value
-  ) && value > 0
-    ? value
-    : 0;
-}
-
 function getCurrentMonthExpenseTotal() {
   const currentMonth =
     getMonthKey(
       new Date()
     );
 
-  return transactions.reduce(
+  return dashboardRows.reduce(
     (total, transaction) => {
       if (
         transaction.type !==
           "expense" ||
-        getMonthKey(
-          transaction.date
-        ) !== currentMonth
+        transaction.month !== currentMonth
       ) {
         return total;
       }
@@ -853,8 +836,8 @@ function ensureBudgetPanel() {
           type="number"
           id="budgetInput"
           class="form-control budget-input"
-          min="1"
-          step="1"
+          min="0.01"
+          step="0.01"
           placeholder="Set budget"
           aria-label="Monthly budget"
         >
@@ -978,40 +961,101 @@ function ensureBudgetPanel() {
   updateBudgetUI();
 }
 
+let budgetRequest = 0;
+let budgetBusy = false;
+let budgetMonth = "";
+let budgetError = "";
+
+function setBudgetBusy(busy, label) {
+  budgetBusy = busy;
+  const button = $("budgetSaveBtn");
+  if (button) {
+    button.disabled = busy;
+    button.textContent = busy ? label : "Save Budget";
+  }
+  if (budgetInput) budgetInput.disabled = busy;
+}
+
+function checkBudgetResponse(data, month) {
+  if (data.success !== true || data.month !== month ||
+      !Number.isFinite(data.amount) || data.amount < 0) {
+    throw new Error("Invalid budget response.");
+  }
+  return data.amount;
+}
+
+async function syncBudget(amount) {
+  if (!currentUser || !authToken) return;
+  const saving = amount !== undefined;
+  const month = getMonthKey(new Date());
+  const id = ++budgetRequest;
+  const key = getBudgetStorageKey();
+  const active = () => id === budgetRequest && !!currentUser && !!authToken;
+  if (month !== budgetMonth) {
+    budgetMonth = month;
+    budgetValue = 0;
+  }
+  budgetError = "";
+  setBudgetBusy(true, saving ? "Saving..." : "Loading...");
+  updateBudgetUI();
+  try {
+    const put = (value, migrate) => apiRequest("/budget", {
+      method: "PUT",
+      body: JSON.stringify({ month, amount: value, migrate })
+    });
+    const data = saving
+      ? await put(amount, false)
+      : await apiRequest("/budget?month=" + month, { cache: "no-store" });
+    if (!active()) return;
+    let value = checkBudgetResponse(data, month);
+
+    // Only import this user's current month. The server keeps any existing budget.
+    const legacy = Number(localStorage.getItem(key));
+    if (!saving && value === 0 && Number.isFinite(legacy) && legacy > 0) {
+      const imported = await put(legacy, true);
+      if (!active()) return;
+      value = checkBudgetResponse(imported, month);
+    }
+    if (month !== getMonthKey(new Date())) return syncBudget();
+    budgetValue = value;
+    if (value > 0 && legacy === value) localStorage.removeItem(key);
+    if (budgetInput) budgetInput.value = value || "";
+    if (saving) showToast("Monthly budget saved successfully.");
+  } catch (error) {
+    if (!active()) return;
+    budgetError = saving
+      ? "Save not confirmed. Refresh to check your budget."
+      : "Budget unavailable. Refresh to retry.";
+    showToast(budgetError + " " + error.message, "error");
+  } finally {
+    if (active()) {
+      setBudgetBusy(false);
+      updateBudgetUI();
+      if (saving && budgetError && budgetInput) budgetInput.value = amount;
+    }
+  }
+}
+
 function saveBudget() {
-  const value =
-    Number(
-      budgetInput?.value
-    );
-
-  if (
-    !Number.isFinite(
-      value
-    ) ||
-    value <= 0
-  ) {
-    showToast(
-      "Please enter a valid monthly budget.",
-      "error"
-    );
-
+  if (budgetBusy) return;
+  if (budgetMonth !== getMonthKey(new Date())) {
+    showToast("New month. Please enter your budget again.");
+    return syncBudget();
+  }
+  const amount = Number(budgetInput?.value);
+  if (!Number.isFinite(amount) || amount <= 0 ||
+      Math.round(amount * 100) / 100 !== amount) {
+    showToast("Enter a positive amount with up to two decimal places.", "error");
     return;
   }
-
-  localStorage.setItem(
-    getBudgetStorageKey(),
-    value.toFixed(2)
-  );
-
-  budgetValue =
-    value;
-
-  updateBudgetUI();
-
-  showToast(
-    "Monthly budget saved successfully."
-  );
+  return syncBudget(amount);
 }
+
+window.addEventListener("focus", () => {
+  if (currentUser && !budgetBusy && budgetMonth !== getMonthKey(new Date())) {
+    syncBudget();
+  }
+});
 
 function updateBudgetUI() {
   if (!dashboardSection) {
@@ -1020,8 +1064,7 @@ function updateBudgetUI() {
 
   ensureBudgetPanel();
 
-  budgetValue =
-    getStoredBudget();
+
 
   const spent =
     getCurrentMonthExpenseTotal();
@@ -1048,7 +1091,7 @@ function updateBudgetUI() {
 
   if (
     budgetInput &&
-    document.activeElement !==
+    !budgetBusy && !budgetError && document.activeElement !==
       budgetInput
   ) {
     budgetInput.value =
@@ -1119,8 +1162,9 @@ function updateBudgetUI() {
         budgetValue
       );
 
-    budgetStatusElement.textContent =
-      status.text;
+    budgetStatusElement.textContent = budgetError ||
+      (budgetBusy ? $("budgetSaveBtn")?.textContent : status.text);
+    if (budgetError || budgetBusy) budgetRemainingElement.textContent = "—";
 
     budgetStatusElement.className =
       `budget-status ${status.className}`;
@@ -1164,7 +1208,8 @@ function showDashboard() {
   }
 
   ensureBudgetPanel();
-  updateBudgetUI();
+  updateSummary();
+  syncBudget();
 }
 
 function showAuth() {
@@ -1417,12 +1462,10 @@ function calculateMonthlyData() {
       })
     );
 
-  transactions.forEach(
+  dashboardRows.forEach(
     (transaction) => {
       const month =
-        getMonthKey(
-          transaction.date
-        );
+        transaction.month;
 
       const item =
         result.find(
@@ -1473,12 +1516,10 @@ function updateMonthlySummary() {
   let expense =
     0;
 
-  transactions.forEach(
+  dashboardRows.forEach(
     (transaction) => {
       if (
-        getMonthKey(
-          transaction.date
-        ) !==
+        transaction.month !==
         currentMonth
       ) {
         return;
@@ -2138,8 +2179,7 @@ function createCategoryTooltip(
       margin-bottom:6px;
     ">
       ${
-        transaction.description ||
-        "Expense"
+        "Monthly category total"
       }
     </div>
 
@@ -2160,8 +2200,7 @@ function createCategoryTooltip(
           Category:
         </strong>
         ${
-          transaction.category ||
-          "Other"
+          String(transaction.category || "Other").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
         }
       </div>
 
@@ -2194,13 +2233,11 @@ function renderCategoryChart() {
     );
 
   const expenseTransactions =
-    transactions.filter(
+    dashboardRows.filter(
       (transaction) =>
         transaction.type ===
           "expense" &&
-        getMonthKey(
-          transaction.date
-        ) ===
+        transaction.month ===
           currentMonth
     );
 
@@ -2377,8 +2414,8 @@ function renderCategoryChart() {
         `${expenseTransactions.length} ${
           expenseTransactions.length ===
           1
-            ? "Expense"
-            : "Expenses"
+            ? "Category"
+            : "Categories"
         }`,
         x,
         y + 17
@@ -2693,8 +2730,8 @@ function renderCategoryChart() {
       } ${
         expenseTransactions.length ===
         1
-          ? "expense"
-          : "expenses"
+          ? "category"
+          : "categories"
       } this month`;
   }
 }
@@ -2711,7 +2748,7 @@ function updateSummary() {
   let expenses =
     0;
 
-  transactions.forEach(
+  dashboardRows.forEach(
     (transaction) => {
       const amount =
         Number(
@@ -2764,34 +2801,10 @@ function updateSummary() {
   updateBudgetUI();
 }
 
-function getFilteredTransactions() {
-  return transactions.filter(
-    (transaction) => {
-      const typeMatch =
-        currentTypeFilter ===
-          "all" ||
-        transaction.type ===
-          currentTypeFilter;
-
-      const categoryMatch =
-        currentCategoryFilter ===
-          "all" ||
-        transaction.category ===
-          currentCategoryFilter;
-
-      return (
-        typeMatch &&
-        categoryMatch
-      );
-    }
-  );
-}
-
 function renderTransactions() {
   if (!txList) return;
 
-  const filtered =
-    getFilteredTransactions();
+  const filtered = transactions;
 
   txList.innerHTML =
     "";
@@ -2803,8 +2816,8 @@ function renderTransactions() {
 
   if (txCountBadge) {
     txCountBadge.textContent =
-      `${filtered.length} ${
-        filtered.length ===
+      `${txTotal} ${
+        txTotal ===
         1
           ? "record"
           : "records"
@@ -3026,10 +3039,10 @@ function resetTransactionForm() {
   populateTransactionCategories();
 
   if (txDate) {
-    txDate.value =
-      new Date()
-        .toISOString()
-        .split("T")[0];
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    txDate.value = `${today.getFullYear()}-${month}-${day}`;
   }
 }
 
@@ -3206,19 +3219,21 @@ async function saveTransaction(
       );
     }
 
+    const targetPage = editingTransactionId ? txPage : 1;
     resetTransactionForm();
-
-    await loadTransactions();
+    await loadTransactions(targetPage);
   } catch (error) {
     showToast(
       error.message,
       "error"
     );
   } finally {
-    setLoading(
-      txSubmitBtn,
-      false
-    );
+    setLoading(txSubmitBtn, false);
+    if (txSubmitBtn) {
+      txSubmitBtn.textContent = editingTransactionId
+        ? "Save Changes"
+        : "+ Add Transaction";
+    }
   }
 }
 
@@ -3255,7 +3270,7 @@ async function deleteTransaction(
       "Transaction deleted successfully."
     );
 
-    await loadTransactions();
+    await loadTransactions(txPage);
   } catch (error) {
     showToast(
       error.message,
@@ -3264,32 +3279,91 @@ async function deleteTransaction(
   }
 }
 
-async function loadTransactions() {
+let txPage = 1;
+let txPages = 1;
+let txTotal = 0;
+let pageRequest = 0;
+let summaryRequest = 0;
+const txNav = $("txPagination");
+const txPrevious = $("txPrevPage");
+const txNext = $("txNextPage");
+const txInfo = $("txPageInfo");
+
+function updatePager(busy = false) {
+  if (txNav) txNav.hidden = txPages <= 1;
+  if (txPrevious) txPrevious.disabled = busy || txPage <= 1;
+  if (txNext) txNext.disabled = busy || txPage >= txPages;
+  if (txInfo) txInfo.textContent = busy ? "Loading…" : `Page ${txPage} of ${txPages}`;
+  txList?.setAttribute("aria-busy", String(busy));
+}
+
+async function loadPage(page) {
+  const request = ++pageRequest;
+  const query = new URLSearchParams({ page: String(page) });
+  if (currentTypeFilter !== "all") query.set("type", currentTypeFilter);
+  if (currentCategoryFilter !== "all") query.set("category", currentCategoryFilter);
+  updatePager(true);
   try {
-    const data =
-      await apiRequest(
-        "/transactions"
-      );
-
-    transactions =
-      Array.isArray(
-        data.transactions
-      )
-        ? data.transactions
-        : [];
-
-    populateCategoryFilter();
-
-    updateSummary();
-
+    const data = await apiRequest("/transactions?" + query, { cache: "no-store" });
+    if (request !== pageRequest) return;
+    if (!Array.isArray(data.transactions) || !Number.isInteger(data.page) ||
+        !Number.isInteger(data.totalPages) || !Number.isInteger(data.total)) {
+      throw new Error("Check the updated transaction controller and restart the server.");
+    }
+    txPage = data.page;
+    txPages = data.totalPages;
+    txTotal = data.total;
+    transactions = data.transactions;
     renderTransactions();
+    const container = $("txListContainer");
+    if (container) container.scrollTop = 0;
   } catch (error) {
-    showToast(
-      error.message,
-      "error"
-    );
+    if (request !== pageRequest) return;
+    transactions = [];
+    txTotal = 0;
+    txPage = txPages = 1;
+    renderTransactions();
+    emptyState?.classList.add("hidden");
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "btn btn-primary";
+    retry.textContent = "Retry loading transactions";
+    retry.onclick = () => loadPage(page);
+    txList?.replaceChildren(retry);
+    showToast(error.message, "error");
+  } finally {
+    if (request === pageRequest) updatePager();
   }
 }
+
+// Fetch all-month totals only on sign-in and after changes, not on page turns.
+async function loadDashboardSummary() {
+  const request = ++summaryRequest;
+  try {
+    const data = await apiRequest("/transactions/summary", { cache: "no-store" });
+    if (request !== summaryRequest) return;
+    if (!Array.isArray(data.summary)) throw new Error("Missing transaction summary.");
+    dashboardRows = data.summary;
+    updateSummary();
+  } catch (error) {
+    if (request === summaryRequest) {
+      showToast("Totals unavailable or outdated. Refresh to retry. " + error.message, "error");
+    }
+  }
+}
+
+async function loadTransactions(page = 1) {
+  if (!authToken || !currentUser) return;
+  populateCategoryFilter();
+  await Promise.all([loadPage(page), loadDashboardSummary()]);
+}
+
+txPrevious?.addEventListener("click", () => {
+  if (txPage > 1) loadPage(txPage - 1);
+});
+txNext?.addEventListener("click", () => {
+  if (txPage < txPages) loadPage(txPage + 1);
+});
 
 function populateCategoryFilter() {
   if (!categoryFilter) {
@@ -4053,6 +4127,24 @@ function handleGoogleCredentialResponse(
 
 
 function logout() {
+  ++pageRequest;
+  ++summaryRequest;
+  dashboardRows = [];
+  txPage = txPages = 1;
+  txTotal = 0;
+  updatePager();
+  ++budgetRequest;
+  budgetMonth = "";
+  budgetError = "";
+  setBudgetBusy(false);
+  if (budgetInput) budgetInput.value = "";
+  currentTypeFilter = "all";
+  currentCategoryFilter = "all";
+  filterButtons.forEach((button) => {
+    button.classList.toggle("active", button.dataset.typeFilter === "all");
+  });
+  populateCategoryFilter();
+
   authToken =
     null;
 
@@ -4231,7 +4323,7 @@ filterButtons.forEach(
           }
         );
 
-        renderTransactions();
+        loadPage(1);
       }
     );
   }
@@ -4243,7 +4335,7 @@ categoryFilter?.addEventListener(
     currentCategoryFilter =
       categoryFilter.value;
 
-    renderTransactions();
+    loadPage(1);
   }
 );
 
@@ -4277,16 +4369,10 @@ ensurePasswordResetPanel();
 
 checkExistingSession();
 
-const googleInterval =
-  setInterval(
-    () => {
-      if (
-        initializeGoogleSignIn()
-      ) {
-        clearInterval(
-          googleInterval
-        );
-      }
-    },
-    100
+// Handle both cached and slow Google scripts without polling.
+if (!initializeGoogleSignIn()) {
+  const googleScript = document.querySelector(
+    'script[src="https://accounts.google.com/gsi/client"]'
   );
+  googleScript?.addEventListener("load", initializeGoogleSignIn, { once: true });
+}

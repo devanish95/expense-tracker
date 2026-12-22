@@ -21,14 +21,44 @@ const getTransactions = async (req, res) => {
       query.category = category.trim();
     }
 
-    const transactions = await Transaction.find(query).sort({
-      date: -1,
-      createdAt: -1
-    });
+    const order = { date: -1, createdAt: -1, _id: -1 };
+    const { page } = req.query;
 
-    res.status(200).json({
+    // Keep the original response until the frontend requests a page.
+    if (page === undefined) {
+      const transactions = await Transaction.find(query).sort(order);
+      return res.status(200).json({
+        success: true,
+        count: transactions.length,
+        transactions
+      });
+    }
+
+    if (typeof page !== 'string' || !/^[1-9][0-9]*$/.test(page) ||
+        !Number.isSafeInteger(Number(page))) {
+      return res.status(400).json({
+        success: false,
+        message: 'Page must be a positive integer'
+      });
+    }
+
+    const limit = 10;
+    const total = await Transaction.countDocuments(query);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const currentPage = Math.min(Number(page), totalPages);
+    const transactions = await Transaction.find(query)
+      .sort(order)
+      .skip((currentPage - 1) * limit)
+      .limit(limit)
+      .lean();
+
+    return res.status(200).json({
       success: true,
       count: transactions.length,
+      total,
+      page: currentPage,
+      totalPages,
+      limit,
       transactions
     });
   } catch (error) {
@@ -227,7 +257,38 @@ const deleteTransaction = async (req, res) => {
   }
 };
 
+// Dashboard totals stay independent of pagination and list filters.
+const getTransactionSummary = async (req, res) => {
+  try {
+    const summary = await Transaction.aggregate([
+      { $match: { user: req.user._id } },
+      { $group: {
+        _id: {
+          month: { $dateToString: { format: '%Y-%m', date: '$date', timezone: 'Asia/Kolkata' } },
+          category: '$category',
+          type: '$type'
+        },
+        amount: { $sum: '$amount' }
+      } },
+      { $project: {
+        _id: 0,
+        month: '$_id.month',
+        type: '$_id.type',
+        category: '$_id.category',
+        amount: 1
+      } }
+    ]);
+    return res.json({ success: true, summary });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to load dashboard totals'
+    });
+  }
+};
+
 module.exports = {
+  getTransactionSummary,
   getTransactions,
   addTransaction,
   updateTransaction,

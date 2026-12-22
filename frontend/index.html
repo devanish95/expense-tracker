@@ -327,6 +327,53 @@
     src="script.js"
     defer
   ></script>
+  <style>
+    #txPagination:not([hidden]) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    #txPagination button {
+      min-height: 42px;
+      padding: 8px 12px;
+      font: inherit;
+      font-weight: 600;
+      color: inherit;
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    #txPagination button:disabled {
+      opacity: .48;
+      cursor: default;
+    }
+
+    #txPagination button:enabled:hover,
+    #txPagination button:focus-visible {
+      border-color: var(--accent-blue);
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 1px;
+    }
+
+    #txPageInfo {
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    @media (max-width: 420px) {
+      #txPagination button { flex: 1; }
+      #txPageInfo { order: -1; width: 100%; }
+    }
+  </style>
 </head>
 
 <body>
@@ -1151,6 +1198,16 @@
               ></ul>
 
             </div>
+
+            <nav id="txPagination" aria-label="Transaction pages" hidden>
+              <button type="button" id="txPrevPage" aria-controls="txList" disabled>
+                Previous
+              </button>
+              <span id="txPageInfo" aria-live="polite" aria-atomic="true">Page 1 of 1</span>
+              <button type="button" id="txNextPage" aria-controls="txList" disabled>
+                Next
+              </button>
+            </nav>
 
           </div>
 
