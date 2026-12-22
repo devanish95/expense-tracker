@@ -6069,29 +6069,28 @@ body:has(#themeToggleInput:checked) #txList .transaction-item:hover {background:
 #clearTxFilters::before { --symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204v6h6M3%2010a9%209%200%201%201%202%208%22/%3E%3C/svg%3E"); }
 #applyRange::before { --symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2012l5%205L20%206%22/%3E%3C/svg%3E"); }
 
-/* Keep scrolling surfaces inexpensive on phones, including landscape. */
+/* Keep the original glass when stationary. Avoid repeatedly sampling the
+   moving backdrop while the mobile viewport is scrolling. */
 @media (max-width: 768px), (pointer: coarse) and (max-width: 1100px) {
-  body::before, .app-shell::before, .app-shell::after,
-  .currency-background { display: none !important; }
-  body .app-shell:has(#themeToggleInput) :is(*,#dashboardSection),
-  body .app-shell:has(#themeToggleInput) :is(*,#dashboardSection)::before,
-  body .app-shell:has(#themeToggleInput) :is(*,#dashboardSection)::after,
-  #dateSheet::backdrop {
+  html.mobile-in-motion body .app-shell :is(.panel,.auth-card,.summary-card,
+      .monthly-summary-card,.app-header,.form-control,.custom-select-button,
+      .custom-select-menu,.budget-panel,.toast,#txListContainer,#dashboardSection) {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
-  body .app-shell :is(.app-header,.auth-card,.panel,.summary-card,.monthly-summary-card) {
-    animation: none !important;
-    box-shadow: 0 2px 8px #0000000a !important;
+  html.mobile-in-motion body .app-shell .app-header {
+    background: rgba(11,15,25,.97) !important;
   }
-  body .app-shell .app-header { background: #0e1522 !important; }
-  body:has(#themeToggleInput:checked) .app-shell .app-header { background:#f6fafd !important; }
-  body:has(#themeToggleInput:checked) .app-shell :is(.panel,.summary-card,.monthly-summary-card,.auth-card) {
-    background:#fbfdff !important;
-    box-shadow: 0 2px 8px #1c40500a !important;
+  html.mobile-in-motion body:has(#themeToggleInput:checked) .app-shell .app-header {
+    background: rgba(248,251,253,.97) !important;
   }
-  body .app-shell .custom-select-menu { background:#151e2d !important; }
-  body:has(#themeToggleInput:checked) .app-shell .custom-select-menu { background:#fff !important; }
-  #budgetProgress::after { animation:none !important; }
-  #txList .transaction-item:hover { transform:none !important; box-shadow:none !important; }
+  html.mobile-in-motion body::before,
+  html.mobile-in-motion .app-shell::before,
+  html.mobile-in-motion .app-shell::after {
+    animation-play-state: paused;
+    filter: none;
+  }
+  html.mobile-in-motion body .app-shell :is(.transaction-item,.panel,.summary-card):hover {
+    transform:none !important;
+  }
 }
