@@ -1,48 +1,60 @@
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
-const protect = async (req, res, next) => {
-  let token;
+async function protect(req, res, next) {
 
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith('Bearer')
-  ) {
-    try {
-      token = req.headers.authorization.split(' ')[1];
+  const deny = () => res.status(401).json({
+    success: false,
+    message: "Session expired. Please sign in again."
+  });
 
-      const decoded = jwt.verify(
-        token,
-        process.env.JWT_SECRET
-      );
+  const match = /^Bearer\s+(\S+)$/i.exec(
+    req.headers.authorization || ""
+  );
 
-      const user = await User.findById(decoded.id).select(
-        '-password'
-      );
+  if (!match) return deny();
 
-      if (!user) {
-        return res.status(401).json({
-          success: false,
-          message: 'User belonging to this token no longer exists'
-        });
+  let claims;
+
+  try {
+    claims = jwt.verify(
+      match[1],
+      process.env.JWT_SECRET,
+      {
+        algorithms: ["HS256"]
       }
-
-      req.user = user;
-      next();
-    } catch (error) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid or expired token, authorization denied'
-      });
-    }
+    );
+  } catch {
+    return deny();
   }
 
-  if (!token) {
-    return res.status(401).json({
+  // Validate session version
+  if (
+    typeof claims.id !== "string" ||
+    !Number.isInteger(claims.version)
+  ) {
+    return deny();
+  }
+
+  try {
+    const user = await User.findById(
+      claims.id
+    ).select("_id name email __v");
+
+    if (!user || (user.__v ?? 0) !== claims.version) {
+      return deny();
+    }
+
+    req.user = user;
+
+  } catch {
+    return res.status(503).json({
       success: false,
-      message: 'Access denied: No authentication token provided'
+      message: "Could not check your session. Please try again."
     });
   }
-};
+
+  return next();
+}
 
 module.exports = { protect };
