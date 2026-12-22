@@ -279,6 +279,10 @@ async function apiRequest(
   return data;
 }
 
+function validNewPassword(value) {
+  return value.length >= 12 && new TextEncoder().encode(value).length <= 72;
+}
+
 function showLoginForm() {
   tabLogin?.classList.add("active");
   tabRegister?.classList.remove("active");
@@ -339,6 +343,7 @@ function showRegisterForm() {
 }
 
 function showOtpForm() {
+  showLoginForm();
   loginForm?.classList.add(
     "hidden"
   );
@@ -449,8 +454,8 @@ function ensurePasswordResetPanel() {
         type="password"
         id="newPasswordAfterOtp"
         class="form-control"
-        placeholder="Enter new password"
-        minlength="6"
+        placeholder="At least 12 characters"
+        minlength="12"
         autocomplete="new-password"
       >
     </div>
@@ -464,7 +469,7 @@ function ensurePasswordResetPanel() {
         id="confirmPasswordAfterOtp"
         class="form-control"
         placeholder="Confirm new password"
-        minlength="6"
+        minlength="12"
         autocomplete="new-password"
       >
     </div>
@@ -516,30 +521,7 @@ function ensurePasswordResetPanel() {
     submitPasswordReset
   );
 
-  passwordResetBackBtn?.addEventListener(
-    "click",
-    () => {
-      passwordResetPanel?.classList.add(
-        "hidden"
-      );
-
-      otpVerifiedEmail = "";
-
-      otpCodeGroup?.classList.remove(
-        "hidden"
-      );
-
-      verifyOtpBtn?.classList.remove(
-        "hidden"
-      );
-
-      sendOtpBtn?.classList.add(
-        "hidden"
-      );
-
-      otpEmail?.focus();
-    }
-  );
+  passwordResetBackBtn?.addEventListener("click", showOtpForm);
 }
 
 function showPasswordResetForm(email) {
@@ -612,10 +594,10 @@ async function submitPasswordReset() {
     return;
   }
 
-  if (password.length < 6) {
+  if (!validNewPassword(password)) {
     if (passwordResetError) {
       passwordResetError.textContent =
-        "Password must be at least 6 characters.";
+        "Use at least 12 characters and no more than 72 UTF-8 bytes.";
       passwordResetError.classList.remove(
         "hidden"
       );
@@ -3674,10 +3656,10 @@ async function registerUser(
   }
 
   if (
-    password.length < 6
+    !validNewPassword(password)
   ) {
     showToast(
-      "Password must be at least 6 characters.",
+      "Use at least 12 characters and no more than 72 UTF-8 bytes.",
       "error"
     );
 
@@ -4367,7 +4349,20 @@ setupCustomSelect(
 
 ensurePasswordResetPanel();
 
-checkExistingSession();
+otpLoginForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (otpVerifiedEmail) passwordResetBtn?.click();
+  else if (!otpCodeGroup.classList.contains("hidden")) verifyOtpBtn?.click();
+  else sendOtpBtn?.click();
+});
+
+if (location.hash === "#recover") {
+  history.replaceState(null, "", location.pathname + location.search);
+  showAuth();
+  showOtpForm();
+} else {
+  checkExistingSession();
+}
 
 // Handle both cached and slow Google scripts without polling.
 if (!initializeGoogleSignIn()) {

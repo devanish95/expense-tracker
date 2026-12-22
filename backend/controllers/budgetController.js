@@ -78,7 +78,7 @@ const saveBudget = async (req, res) => {
             $set: { amount }
           },
       {
-        new: true,
+        returnDocument: "after",
         upsert: true,
         runValidators: true,
         setDefaultsOnInsert: true

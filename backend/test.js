@@ -1,11 +1,18 @@
 const mongoose = require('mongoose');
-const { MongoMemoryServer } = require('mongodb-memory-server');
+const { MongoMemoryServer } = require('mongodb-memory-server-core');
 const request = require('supertest');
-const dotenv = require('dotenv');
 
-dotenv.config();
+// Use disposable data and an in-process mail stub.
+
 process.env.NODE_ENV = 'test';
-process.env.JWT_SECRET = 'test_jwt_secret_key_12345';
+delete process.env.VERCEL;
+process.env.JWT_SECRET = require('node:crypto').randomBytes(32).toString('hex');
+let testCode;
+require('nodemailer').createTransport = () => ({
+  async sendMail(message) {
+    testCode = message.text.match(/\b[0-9]{6}\b/)?.[0];
+  }
+});
 
 let mongoServer;
 let app;
@@ -30,7 +37,7 @@ function assert(condition, description) {
 
 async function runTests() {
   console.log(`\n${BLUE}==================================================${RESET}`);
-  console.log(`${BLUE}  Starting Expense Tracker Full-Stack Test Suite  ${RESET}`);
+  console.log(`${BLUE}  Starting Expense Tracker Backend Test Suite  ${RESET}`);
   console.log(`${BLUE}==================================================\n${RESET}`);
 
   try {
@@ -46,6 +53,7 @@ async function runTests() {
     );
 
     app = require('./server');
+    delete process.env.VERCEL;
 
     let userAToken = '';
     let userAId = '';
@@ -62,7 +70,7 @@ async function runTests() {
       .send({
         name: 'Alice Johnson',
         email: 'alice@example.com',
-        password: 'password123'
+        password: 'Test-only-123'
       });
 
     assert(
@@ -93,12 +101,12 @@ async function runTests() {
       .send({
         name: 'Alice Duplicate',
         email: 'alice@example.com',
-        password: 'password123'
+        password: 'Test-only-123'
       });
 
     assert(
-      dupRes.status === 400,
-      'Duplicate email registration rejected with Status 400'
+      dupRes.status === 409,
+      'Duplicate email registration rejected with Status 409'
     );
 
     const shortPassRes = await request(app)
@@ -106,12 +114,12 @@ async function runTests() {
       .send({
         name: 'Bob',
         email: 'bob@example.com',
-        password: '123'
+        password: 'ElevenChars'
       });
 
     assert(
       shortPassRes.status === 400,
-      'Short password (< 6 chars) rejected with Status 400'
+      'Short password (< 12 chars) rejected with Status 400'
     );
 
     const regResB = await request(app)
@@ -119,7 +127,7 @@ async function runTests() {
       .send({
         name: 'Bob Smith',
         email: 'bob@example.com',
-        password: 'password123'
+        password: 'Test-only-123'
       });
 
     userBToken = regResB.body.token;
@@ -138,7 +146,7 @@ async function runTests() {
       .post('/api/auth/login')
       .send({
         email: 'alice@example.com',
-        password: 'password123'
+        password: 'Test-only-123'
       });
 
     assert(
@@ -167,7 +175,7 @@ async function runTests() {
       .post('/api/auth/login')
       .send({
         email: 'nobody@example.com',
-        password: 'password123'
+        password: 'Test-only-123'
       });
 
     assert(
@@ -338,7 +346,7 @@ async function runTests() {
       "User B cannot see User A's transactions (returns 0 records)"
     );
 
-    const hackUpdateRes = await request(app)
+    const otherUpdateRes = await request(app)
       .put(`/api/transactions/${userATxId}`)
       .set(
         'Authorization',
@@ -349,11 +357,11 @@ async function runTests() {
       });
 
     assert(
-      hackUpdateRes.status === 403,
+      otherUpdateRes.status === 403,
       "User B editing User A's transaction rejected with Status 403 Forbidden"
     );
 
-    const hackDeleteRes = await request(app)
+    const otherDeleteRes = await request(app)
       .delete(`/api/transactions/${userATxId}`)
       .set(
         'Authorization',
@@ -361,7 +369,7 @@ async function runTests() {
       );
 
     assert(
-      hackDeleteRes.status === 403,
+      otherDeleteRes.status === 403,
       "User B deleting User A's transaction rejected with Status 403 Forbidden"
     );
 
@@ -410,17 +418,34 @@ async function runTests() {
       'Transaction count decreased to 1 after deletion'
     );
 
-    console.log(
-      `\n${BLUE}==================================================${RESET}`
-    );
+    const page = await request(app).get('/api/transactions?page=1')
+      .set('Authorization', 'Bearer ' + userAToken);
+    assert(page.status === 200 && page.body.total === 1 && page.body.limit === 10,
+      'Pagination returns the current record count and page size');
 
-    console.log(
-      `${GREEN}  All ${passedTests.length} Automated Tests Passed Successfully! ${RESET}`
-    );
+    const budget = await request(app).put('/api/budget')
+      .set('Authorization', 'Bearer ' + userAToken)
+      .send({month:'2026-12',amount:10000});
+    assert(budget.status === 200 && budget.body.amount === 10000, 'Monthly budget saved');
+    const saved = await request(app).get('/api/budget?month=2026-12')
+      .set('Authorization', 'Bearer ' + userAToken);
+    assert(saved.body.amount === 10000, 'Monthly budget loaded');
 
-    console.log(
-      `${BLUE}==================================================\n${RESET}`
-    );
+    const client = request.agent(app);
+    const email = 'alice@example.com';
+    await client.post('/api/auth/send-otp').send({email}).expect(200);
+    assert(Boolean(testCode), 'Test mail generated locally');
+    const verified = await client.post('/api/auth/verify-otp').send({email,otp:testCode});
+    assert(verified.status === 200, 'Email code accepted');
+    const password = 'New-Test-Password-42';
+    const reset = await client.post('/api/auth/reset-password').send({identifier:email,password});
+    assert(reset.status === 200, 'Password changed after verification');
+    await client.post('/api/auth/login').send({email,password}).expect(200);
+    assert(true, 'Sign in with the new password');
+    await request(app).get('/api/auth/me').set('Authorization','Bearer '+userAToken).expect(401);
+    assert(true, 'Previous session expired after reset');
+
+    console.log('Passed: ' + passedTests.length + ' | Failed: ' + failedTests.length);
   } catch (error) {
     console.error(
       `\n${RED}Test runner error:${RESET}`,

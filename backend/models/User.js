@@ -1,44 +1,46 @@
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
 
 const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Please provide your name'],
+      required: [true, "Please provide your name"],
       trim: true,
-      minlength: [2, 'Name must be at least 2 characters long']
+      minlength: [2, "Name must be at least 2 characters long"]
     },
 
     email: {
       type: String,
-      required: [true, 'Please provide an email address'],
+      required: [true, "Please provide your email address"],
       unique: true,
       lowercase: true,
       trim: true,
       match: [
         /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-        'Please provide a valid email address'
+        "Please provide a valid email address"
       ]
     },
 
     password: {
       type: String,
       required: false,
-      minlength: [6, 'Password must be at least 6 characters long']
+      minlength: [
+        12,
+        "Password must be at least 12 characters long"
+      ]
     },
 
     googleId: {
       type: String,
       unique: true,
-      sparse: true,
-      default: null
+      sparse: true
     },
 
     authProvider: {
       type: String,
-      enum: ['password', 'google'],
-      default: 'password'
+      enum: ["password", "google"],
+      default: "password"
     },
 
     isVerified: {
@@ -48,12 +50,14 @@ const userSchema = new mongoose.Schema(
 
     resetPasswordToken: {
       type: String,
-      default: null
+      default: null,
+      select: false
     },
 
     resetPasswordExpires: {
       type: Date,
-      default: null
+      default: null,
+      select: false
     }
   },
   {
@@ -61,23 +65,25 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password') || !this.password) {
-    return next();
+// Hash password before saving
+userSchema.pre("save", async function () {
+  if (!this.isModified("password") || !this.password) {
+    return;
   }
 
-  const salt = await bcrypt.genSalt(10);
+  const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
-
-  next();
 });
 
-userSchema.methods.comparePassword = async function (enteredPassword) {
+// Compare entered password
+userSchema.methods.comparePassword = async function (
+  enteredPassword
+) {
   if (!this.password) {
     return false;
   }
 
-  return await bcrypt.compare(enteredPassword, this.password);
+  return bcrypt.compare(enteredPassword, this.password);
 };
 
-module.exports = mongoose.model('User', userSchema);
+module.exports = mongoose.model("User", userSchema);

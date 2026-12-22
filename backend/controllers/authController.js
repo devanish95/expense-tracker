@@ -48,8 +48,7 @@ async function allowed(action, email, max, minutes) {
       $inc: { count: 1 },
       $setOnInsert: { expiresAt: new Date((slot + 2) * span) },
     },
-    { upsert: true, new: true },
-  );
+{ upsert: true, returnDocument: "after" },  );
   return counter.count <= max;
 }
 function emailOf(input) {
