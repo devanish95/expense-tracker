@@ -5864,24 +5864,207 @@ body:has(#themeToggleInput:checked) #dashboardSection {
 .budget-panel[aria-busy="true"] strong { display: block; width: 100%; }
 .budget-panel[aria-busy="true"] .budget-status { min-width: min(14rem, 100%); }
 
-/* Transaction search, date range and export */
-.tx-tools { display: grid; gap: 12px; margin: 0 0 18px; min-width: 0; }
-.tx-tools .form-control { min-width: 0; width: 100%; height: 42px; padding: 8px 12px; font-size: .9rem; }
-.tx-dates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
-.tx-dates label { display: grid; gap: 6px; font-weight: 600; font-size: .8rem; min-width: 0; }
-.tx-dates input { color-scheme: dark; }
-.tx-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.tx-actions button { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; color: inherit; cursor: pointer; padding: 10px 0; font: inherit; font-size: .86rem; }
-#downloadTx { border: 1px solid #22b8db66; background: #22b8db14; color: #62dbf7; border-radius: 10px; padding: 10px 14px; font-weight: 600; }
-#downloadTx:disabled { opacity: .55; cursor: default; }
-#downloadTx:enabled:hover { background: #22b8db32; }
-#clearTxFilters:hover { text-decoration: underline; }
-#txFeedback:empty { display: none; }
-#txFeedback { color: #ff988f; }
-body:has(#themeToggleInput:checked) .tx-dates input { color-scheme: light; }
-body:has(#themeToggleInput:checked) #downloadTx { color: #065e82; }
-body:has(#themeToggleInput:checked) #txFeedback { color: #ae2424; }
-@media (max-width: 460px) {
-  .tx-dates { grid-template-columns: minmax(0,1fr); }
-  .tx-tools .form-control { font-size: 16px; }
+/* Transaction toolbar */
+.list-panel {
+  --ink:#e9eff8; --soft:#9caac0; --line:#ffffff1c; --wash:#ffffff0a;
+  --accent:#55dcf6; --tint:#2bc6e51a; --sheet:#131c2c;
+  container-type:inline-size;
 }
+body:has(#themeToggleInput:checked) .list-panel {
+  --ink:#17253a; --soft:#53657d; --line:#17365325; --wash:#17365306;
+  --accent:#036b89; --tint:#0798be12; --sheet:#ffffff;
+}
+.list-panel .list-header { display:flex; flex-flow:row wrap; gap:10px; align-items:center; justify-content:flex-start; }
+.list-panel .list-header h3 { margin:0; }
+#downloadTx,#datesBtn,#clearTxFilters,#dateSheet button {
+  cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+  background:transparent; font:inherit; font-size:14px; font-weight:500;
+  border:none; color:var(--ink); gap:8px; border-radius:10px;
+}
+#downloadTx { margin-left:auto; color:var(--accent); padding:9px 13px; background:var(--tint); border:1px solid var(--line); }
+#downloadTx:disabled,#dateSheet button:disabled { opacity:.5; cursor:default; }
+.list-panel .filter-bar { flex-flow:row nowrap; align-items:center; margin:0 0 14px; }
+.list-panel .filter-group { display:flex; width:auto; gap:5px; }
+.list-panel .filter-btn { width:auto; padding:7px 13px; font-size:13px; }
+#clearTxFilters { color:var(--accent); font-size:13px; margin-left:auto; }
+#clearTxFilters[hidden],#txFeedback:empty {display:none}
+.tx-tools { display:grid; gap:10px; grid-template-columns:minmax(0,1fr) auto auto; margin-bottom:18px; }
+.tx-tools .find-tx,.tx-tools .category-filter-group .custom-select-button,#datesBtn {
+  margin:0; padding:0 13px; display:flex; gap:10px; align-items:center;
+  min-width:0; color:var(--ink); background:var(--wash); border:1px solid var(--line);
+  border-radius:11px; height:43px; min-height:43px; font:inherit; font-size:14px;
+  letter-spacing:normal; text-transform:none; box-shadow:none;
+}
+.tx-tools .category-filter-group { min-width:0; }
+.tx-tools .category-filter-group .custom-select-button { gap:15px; }
+.tx-tools svg { width:17px; height:17px; flex:none; fill:none; stroke:var(--soft); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+#datesBtn svg:last-child { width:14px; }
+#txSearch { width:100%; min-width:0; font:inherit; background:none; color:var(--ink); border:none; outline:none; }
+#txSearch::placeholder {color:var(--soft)}
+#datesBtn.has-range,#datesBtn:hover,.tx-tools .find-tx:focus-within,#downloadTx:enabled:hover { border-color:var(--accent); }
+#datesBtn.has-range { color:var(--accent); background:var(--tint); }
+#txFeedback {grid-column:1/-1}
+@container (max-width: 610px) {
+  .tx-tools { grid-template-columns:1fr 1fr; gap:8px; }
+  .tx-tools .find-tx {grid-column:1/-1}
+  #txSearch {font-size:16px}
+  #datesBtn,.tx-tools .category-filter-group .custom-select-button {padding:0 8px; font-size:12px; gap:5px; }
+  #datesBtn svg:last-child {display:none}
+  #downloadTx {font-size:12px; padding:8px}
+  .list-panel .filter-bar {flex-wrap:wrap; gap:8px}
+  .list-panel .filter-btn {padding:7px 10px; font-size:12px}
+  .list-header .panel-title {font-size:17px}
+  #txCountBadge {font-size:11px; padding:4px 6px}
+}
+@container (max-width: 350px) {
+  #txCountBadge {display:none}
+  #clearTxFilters {font-size:11px}
+  .list-panel .filter-btn {padding:7px 8px}
+}
+#dateSheet {
+  box-sizing:border-box; margin:auto; padding:20px; width:min(374px,94vw); max-width:94vw;
+  max-height:92dvh; border:1px solid var(--line); border-radius:22px;
+  color:var(--ink); background:var(--sheet); box-shadow:0 28px 80px #0005;
+}
+#dateSheet::backdrop {background:#050b1773; backdrop-filter:blur(3px)}
+.range-flex,.quick-dates {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#rangeTitle {font-size:19px}
+#dateSheet button {padding:0;min-height:34px}
+#dateSheet button:hover:not(:disabled) {background:var(--tint); color:var(--accent)}
+#dateSheet button:focus-visible {outline:2px solid var(--accent); outline-offset:-2px}
+#dateSheet .quick-dates {margin:12px 0 18px}
+#dateSheet .quick-dates button {background:var(--wash); border:1px solid var(--line); font-size:12px; flex:1}
+#dateSheet .range-flex:not(:last-child) button {font-size:23px; width:34px; color:var(--soft)}
+.month-nav {font-size:15px}
+.week-labels,#rangeDays {display:grid;grid-template-columns:repeat(7,1fr); text-align:center}
+.week-labels {color:var(--soft);font-size:12px;margin:13px 0 8px}
+#rangeDays {grid-auto-rows:37px;row-gap:3px}
+#dateSheet #rangeDays button {font-variant-numeric:tabular-nums;}
+#dateSheet button[aria-current] {box-shadow:inset 0 0 0 1px var(--accent)}
+#dateSheet button.middle {background:var(--tint);color:var(--accent);border-radius:4px}
+#dateSheet #rangeDays button.edge,#dateSheet #applyRange {background:linear-gradient(115deg,#52afff,#3de5e6);color:#051a2a;font-weight:700}
+#rangeSummary {color:var(--soft);font-size:13px;text-align:center;padding:12px 0 15px;border-bottom:1px solid var(--line);margin-bottom:14px}
+#dateSheet #applyRange {padding:0 25px; min-height:39px}
+#dateSheet #clearRange {color:var(--accent)}
+@media(max-width:360px){#dateSheet{padding:12px}#dateSheet .quick-dates button{font-size:11px}}
+
+/* Transactions: filters, exports and contextual actions */
+.list-panel {
+  --credit:#53dfb0; --debit:#ff938c; --edit:#80caff;
+  --control-bg:rgba(6,13,26,.42);
+}
+body:has(#themeToggleInput:checked) .list-panel {
+  --credit:#04754f; --debit:#ba343e; --edit:#175caa;
+  --control-bg:#edf3f8;
+}
+.list-panel button:not(.custom-select-option) {
+  cursor:pointer;
+  transition:background-color .16s, color .16s, border-color .16s, transform .14s, box-shadow .16s;
+}
+.list-panel button:disabled {cursor:default}
+.list-panel button:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.list-panel .filter-group {
+  display:inline-flex; align-items:stretch; border:1px solid var(--line);
+  background:var(--control-bg); padding:4px; gap:3px; border-radius:13px;
+}
+.list-panel .filter-group .filter-btn,
+#txList .transaction-actions button,#clearTxFilters:not([hidden]) {
+  display:inline-flex; justify-content:center; align-items:center;
+  gap:7px; min-height:34px; font-size:13px !important; font-weight:600 !important;
+  border-radius:9px !important; line-height:1.2;
+}
+.list-panel .filter-group button.filter-btn {
+  color:var(--soft) !important; padding:7px 16px; background:transparent !important;
+  border:1px solid transparent !important; box-shadow:none !important;
+}
+.list-panel .filter-group button[data-type-filter="all"] {--mark:var(--accent)}
+.list-panel .filter-group button[data-type-filter="income"] {--mark:var(--credit)}
+.list-panel .filter-group button[data-type-filter="expense"] {--mark:var(--debit)}
+.list-panel .filter-group button.filter-btn.active {
+  color:var(--mark) !important;
+  background:color-mix(in srgb,var(--mark) 14%,transparent) !important;
+  border-color:color-mix(in srgb,var(--mark) 24%,transparent) !important;
+}
+#downloadTx {
+  background:linear-gradient(110deg,#67baff,#41e2dc);
+  color:#042034; border:0; border-radius:10px; font-weight:650;
+  min-height:39px; padding:9px 16px; font-size:13px;
+}
+body:has(#themeToggleInput:checked) #downloadTx {color:#042034}
+#downloadTx svg {stroke-width:2.2}
+#clearTxFilters:not([hidden]) {padding:6px 10px; color:var(--soft); font-weight:500 !important}
+#txList .transaction-amount.income {color:var(--credit) !important}
+#txList .transaction-amount.expense {color:var(--debit) !important}
+#txList .transaction-actions {gap:9px !important}
+#txList .transaction-actions button {
+  --mark:var(--edit);
+  background:color-mix(in srgb,var(--mark) 8%,transparent) !important;
+  border:1px solid color-mix(in srgb,var(--mark) 21%,transparent) !important;
+  color:var(--mark) !important; padding:7px 11px !important;
+  font-size:12px !important;
+  transition:background-color .16s,border-color .16s,transform .14s !important;
+}
+#txList .transaction-actions button.delete-btn {--mark:var(--debit)}
+#txList .transaction-actions button::before,.list-panel .filter-btn::before,#clearTxFilters::before,#applyRange::before {
+  content:""; display:block; flex:none; width:16px;height:16px;
+  background:currentColor; mask:var(--symbol) center/contain no-repeat;
+}
+#dateSheet .quick-dates button,#dateSheet .month-nav button,#dateSheet #closeRange,#dateSheet #clearRange {
+  border:1px solid var(--line); background:var(--wash); border-radius:10px;
+}
+#dateSheet #clearRange {padding:0 14px;min-height:39px}
+#dateSheet #applyRange {gap:7px}
+#dateSheet #rangeDays button {transition:background-color .12s,color .12s}
+#datesBtn,#txPagination button {font-weight:550}
+@media(hover:hover) {
+  #txList .transaction-actions button:hover,.list-panel .filter-group button.filter-btn:hover {
+    background:color-mix(in srgb,var(--mark) 17%,transparent) !important;
+    color:var(--mark) !important;
+    border-color:color-mix(in srgb,var(--mark) 42%,transparent) !important;
+  }
+  #downloadTx:enabled:hover,#dateSheet #applyRange:enabled:hover {
+    box-shadow:0 4px 18px #22d3ee32; transform:translateY(-1px);filter:brightness(1.06);
+  }
+  #clearTxFilters:not([hidden]):hover,#dateSheet .quick-dates button:hover,
+  #dateSheet .month-nav button:hover,#dateSheet #closeRange:hover,#dateSheet #clearRange:hover {
+    color:var(--accent);background:var(--tint);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .list-panel button:enabled:active {transform:scale(.96) !important}
+}
+@media (prefers-reduced-motion:reduce) {
+  .list-panel button,.list-panel .transaction-item {transition:none !important;transform:none !important}
+}
+@container (max-width:560px) {
+  #txList .transaction-item {grid-template-columns:minmax(0,1fr) auto !important; padding:14px !important; gap:12px !important}
+  #txList .transaction-actions {grid-column:1/-1 !important; display:grid !important;grid-template-columns:1fr 1fr;width:100%}
+  #txList .transaction-actions button {min-height:39px}
+  #txList .transaction-meta {flex-wrap:wrap !important}
+  .list-panel .filter-group {flex:1; min-width:0}
+  .list-panel .filter-group button.filter-btn {padding:6px 7px;flex:1;gap:5px;font-size:12px !important}
+  #downloadTx {min-height:36px; padding:8px 11px;font-size:12px}
+  #clearTxFilters:not([hidden]) {padding:5px;font-size:12px !important}
+}
+@container (max-width:425px) {
+  .list-panel .filter-group {flex-basis:100%}
+  .list-panel .filter-bar {gap:2px}
+}
+@container (max-width:285px) {
+  .list-panel .filter-btn::before {display:none}
+  .list-panel .filter-group button.filter-btn {padding:5px 3px}
+}
+body:has(#themeToggleInput:checked) #txList .transaction-amount.income {color:var(--credit) !important}
+body:has(#themeToggleInput:checked) #txList .transaction-amount.expense {color:var(--debit) !important}
+body:has(#themeToggleInput:checked) #txList .transaction-item {
+  background:#fff9 !important; border-color:var(--line) !important; box-shadow:none !important;
+}
+body:has(#themeToggleInput:checked) #txList .transaction-meta span {color:var(--soft) !important}
+body:has(#themeToggleInput:checked) #txList .transaction-item:hover {background:#fff !important; border-color:#9ecadd !important}
+#txList .transaction-actions button::before { --symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%205l5%205M4%2016%2016.5%203.5a2.83%202.83%200%200%201%204%204L8%2020l-5%201z%22/%3E%3C/svg%3E"); }
+#txList .transaction-actions .delete-btn::before { --symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%206h18M9%206V3h6v3M5%206l1%2014q0%201%202%201h8q2%200%202-1l1-14M10%2010v7m4-7v7%22/%3E%3C/svg%3E"); }
+.list-panel [data-type-filter="all"]::before { --symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%203h7v7H3zM14%203h7v7h-7zM3%2014h7v7H3zM14%2014h7v7h-7z%22/%3E%3C/svg%3E"); }
+.list-panel [data-type-filter="income"]::before { --symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2019%2019%205M6%205h13v13%22/%3E%3C/svg%3E"); }
+.list-panel [data-type-filter="expense"]::before { --symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%205l14%2014M6%2019h13V6%22/%3E%3C/svg%3E"); }
+#clearTxFilters::before { --symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204v6h6M3%2010a9%209%200%201%201%202%208%22/%3E%3C/svg%3E"); }
+#applyRange::before { --symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2012l5%205L20%206%22/%3E%3C/svg%3E"); }

@@ -1139,6 +1139,10 @@
               >
                 0 records
               </span>
+              <button type="button" id="downloadTx" title="Export all matching pages">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+                  Export CSV
+                </button>
 
             </div>
 
@@ -1172,6 +1176,13 @@
 
               </div>
 
+              <button type="button" id="clearTxFilters" hidden>Clear filters</button>
+            </div>
+            <div class="tx-tools">
+              <label class="find-tx">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                <input type="search" id="txSearch" maxlength="100" placeholder="Search transactions" aria-label="Search by description or category">
+              </label>
               <div class="category-filter-group">
 
                 <select
@@ -1185,27 +1196,39 @@
                   </option>
 
                 </select>
-
               </div>
-
-            </div>
-
-            <div class="tx-tools">
-              <input type="search" id="txSearch" class="form-control" maxlength="100"
-                placeholder="Search description or category" aria-label="Search description or category">
-              <div class="tx-dates">
-                <label>From<input type="date" class="form-control" id="txFrom" max="9999-12-31"></label>
-                <label>To<input type="date" class="form-control" id="txTo" max="9999-12-31"></label>
-              </div>
-              <div class="tx-actions">
-                <button type="button" id="clearTxFilters">Clear filters</button>
-                <button type="button" id="downloadTx" title="Export all matching pages">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-                  Export CSV
-                </button>
-              </div>
+              <button id="datesBtn" type="button" aria-haspopup="dialog" aria-controls="dateSheet">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M7 3v5m10-5v5"/></svg>
+                <span id="rangeLabel">All dates</span>
+                <svg width="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <input type="hidden" id="txFrom"><input type="hidden" id="txTo">
               <small id="txFeedback" role="status"></small>
             </div>
+
+            <dialog id="dateSheet" aria-labelledby="rangeTitle">
+              <div class="range-flex">
+                <strong id="rangeTitle">Date range</strong>
+                <button id="closeRange" aria-label="Close calendar">×</button>
+              </div>
+              <div class="quick-dates">
+                <button data-period="7">Last 7 days</button>
+                <button data-period="30">Last 30 days</button>
+                <button data-period="month">This month</button>
+              </div>
+              <div class="range-flex month-nav">
+                <button id="prevRange" aria-label="Previous month">‹</button>
+                <strong id="monthTitle" aria-live="polite"></strong>
+                <button id="nextRange" aria-label="Next month">›</button>
+              </div>
+              <div class="week-labels" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+              <div id="rangeDays"></div>
+              <div id="rangeSummary" aria-live="polite"></div>
+              <div class="range-flex">
+                <button id="clearRange">All dates</button>
+                <button id="applyRange">Apply</button>
+              </div>
+            </dialog>
 
             <div class="load-rows" aria-hidden="true">
               <i></i><i></i><i></i><i></i>

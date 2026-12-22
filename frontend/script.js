@@ -3307,6 +3307,7 @@ const txNext = $("txNextPage");
 const txInfo = $("txPageInfo");
 
 function updatePager(busy = false) {
+  refreshFilterLabels();
   dashboardSection.dataset.page = busy ? "pending" : "ready";
   $("txListContainer").setAttribute("aria-busy", String(busy));
   updateExportButton();
@@ -4522,3 +4523,98 @@ if (!initializeGoogleSignIn()) {
   );
   googleScript?.addEventListener("load", initializeGoogleSignIn, { once: true });
 }
+// Keep the draft selection separate until Apply is pressed.
+const sheet = $("dateSheet");
+const dayGrid = $("rangeDays");
+const dateKey = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+const localDay = key => new Date(key + "T12:00:00");
+const prettyDay = (key, year = true) => localDay(key).toLocaleDateString("en-GB", {
+  day:"numeric", month:"short", year: year ? "numeric" : undefined
+});
+function dateCaption(a, b) {
+  if (!a) return "All dates";
+  if (!b || a === b) return prettyDay(a);
+  const first = a.slice(0,7) === b.slice(0,7) ? Number(a.slice(-2)) : prettyDay(a,a.slice(0,4)!==b.slice(0,4));
+  return first + " – " + prettyDay(b);
+}
+function refreshFilterLabels() {
+  $("rangeLabel").textContent = dateCaption(txFrom.value,txTo.value);
+  $("datesBtn").classList.toggle("has-range", !!txFrom.value);
+  $("clearTxFilters").hidden = !transactionQuery().toString();
+}
+
+let firstDay, lastDay, calendarMonth;
+function drawDates() {
+  const y = calendarMonth.getFullYear(), m = calendarMonth.getMonth();
+  const offset = (calendarMonth.getDay()+6)%7;
+  const count = new Date(y,m+1,0).getDate();
+  const today = dateKey(new Date());
+  $("monthTitle").textContent = calendarMonth.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  dayGrid.replaceChildren();
+  for (let i=1;i<=count;i++) {
+    const key = dateKey(new Date(y,m,i));
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.day = key;
+    button.textContent = i;
+    button.setAttribute("aria-label",prettyDay(key));
+    if (i===1) button.style.gridColumnStart = offset+1;
+    if (key===today) button.setAttribute("aria-current","date");
+    const edge = key===firstDay || key===lastDay;
+    button.classList.toggle("edge",edge);
+    button.classList.toggle("middle",key>firstDay && key<lastDay);
+    button.setAttribute("aria-pressed", String(edge || (key>firstDay && key<lastDay)));
+    dayGrid.appendChild(button);
+  }
+  $("rangeSummary").textContent = !firstDay ? "Choose a start date" :
+    lastDay ? dateCaption(firstDay,lastDay) : prettyDay(firstDay) + " · Choose end or apply one day";
+  $("applyRange").disabled = !firstDay;
+}
+$("datesBtn").onclick = () => {
+  firstDay = txFrom.value;
+  lastDay = txTo.value;
+  calendarMonth = firstDay ? localDay(firstDay) : new Date();
+  calendarMonth.setDate(1);
+  drawDates();
+  sheet.showModal();
+};
+$("closeRange").onclick = () => sheet.close();
+sheet.addEventListener("click", e => {
+  if (e.target !== sheet) return;
+  const box = sheet.getBoundingClientRect();
+  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) sheet.close();
+});
+for (const [id, step] of [["prevRange",-1],["nextRange",1]]) {
+  $(id).onclick = () => {
+    calendarMonth.setMonth(calendarMonth.getMonth()+step);
+    drawDates();
+  };
+}
+dayGrid.addEventListener("click", event => {
+  const key = event.target.dataset.day;
+  if (!key) return;
+  if (!firstDay || lastDay) { firstDay = key; lastDay = ""; }
+  else [firstDay,lastDay] = [firstDay,key].sort();
+  drawDates();
+  dayGrid.querySelector('[data-day="'+key+'"]').focus({preventScroll:true});
+});
+sheet.querySelectorAll("[data-period]").forEach(button => {
+  button.onclick = () => {
+    const now = new Date();
+    lastDay = dateKey(now);
+    const period = button.dataset.period;
+    now.setDate(period==="month" ? 1 : now.getDate()-Number(period)+1);
+    firstDay = dateKey(now);
+    calendarMonth = localDay(lastDay);
+    calendarMonth.setDate(1);
+    drawDates();
+  };
+});
+function commitDates(start, end) {
+  txFrom.value = start;
+  txTo.value = end;
+  sheet.close();
+  applyTransactionFilters();
+}
+$("clearRange").onclick = () => commitDates("","");
+$("applyRange").onclick = () => commitDates(firstDay,lastDay || firstDay);
