@@ -286,6 +286,20 @@ async function runTests() {
       'Negative amount rejected with Status 400'
     );
 
+    for (const amount of ['12abc', 1.234, true]) {
+      const invalidCreate = await request(app)
+        .post('/api/transactions')
+        .set('Authorization', `Bearer ${userAToken}`)
+        .send({ type: 'expense', amount, category: 'Food', description: 'Invalid' });
+      assert(invalidCreate.status === 400, `Create rejects ${JSON.stringify(amount)}`);
+
+      const invalidUpdate = await request(app)
+        .put(`/api/transactions/${userATxId}`)
+        .set('Authorization', `Bearer ${userAToken}`)
+        .send({ amount });
+      assert(invalidUpdate.status === 400, `Update rejects ${JSON.stringify(amount)}`);
+    }
+
     const getTxRes = await request(app)
       .get('/api/transactions')
       .set(

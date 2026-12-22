@@ -1,6 +1,19 @@
 const mongoose = require('mongoose');
 const Transaction = require('../models/Transaction');
 
+// Accept rupee amounts with at most two decimal places.
+function parseAmount(value) {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  const text = String(value).trim();
+  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null;
+  const amount = Number(text);
+  const [whole, fraction = ''] = text.split('.');
+  const paise = Number(whole + fraction.padEnd(2, '0'));
+  if (!Number.isSafeInteger(paise) || paise <= 0 || amount.toFixed(2) !==
+      (whole.replace(/^0+(?=\d)/, '') + '.' + fraction.padEnd(2, '0'))) return null;
+  return amount;
+}
+
 const getTransactions = async (req, res) => {
   try {
     const { type, category } = req.query;
@@ -64,7 +77,7 @@ const getTransactions = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message || 'Server error while fetching transactions'
+      message: 'Server error while fetching transactions'
     });
   }
 };
@@ -87,12 +100,12 @@ const addTransaction = async (req, res) => {
       });
     }
 
-    const parsedAmount = parseFloat(amount);
+    const parsedAmount = parseAmount(amount);
 
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+    if (parsedAmount === null) {
       return res.status(400).json({
         success: false,
-        message: 'Amount must be a positive number greater than 0'
+        message: 'Enter a positive amount with up to 2 decimal places'
       });
     }
 
@@ -120,7 +133,7 @@ const addTransaction = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message || 'Server error while adding transaction'
+      message: 'Server error while adding transaction'
     });
   }
 };
@@ -163,12 +176,12 @@ const updateTransaction = async (req, res) => {
     }
 
     if (amount !== undefined) {
-      const parsedAmount = parseFloat(amount);
+      const parsedAmount = parseAmount(amount);
 
-      if (isNaN(parsedAmount) || parsedAmount <= 0) {
+      if (parsedAmount === null) {
         return res.status(400).json({
           success: false,
-          message: 'Amount must be greater than 0'
+          message: 'Enter a positive amount with up to 2 decimal places'
         });
       }
 
@@ -208,7 +221,7 @@ const updateTransaction = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message || 'Server error while updating transaction'
+      message: 'Server error while updating transaction'
     });
   }
 };
@@ -252,7 +265,7 @@ const deleteTransaction = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message || 'Server error while deleting transaction'
+      message: 'Server error while deleting transaction'
     });
   }
 };

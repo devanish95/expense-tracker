@@ -11,7 +11,7 @@ module.exports = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Database connection failed"
+      message: "Service temporarily unavailable. Please try again."
     });
   }
 };

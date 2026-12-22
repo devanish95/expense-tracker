@@ -1048,6 +1048,10 @@ function updateBudgetUI() {
 
 
 
+  // Remaining budget needs both the month's expenses and the saved limit.
+  const totals = dashboardSection.dataset.totals;
+  const pending = budgetBusy || totals === "pending";
+  budgetPanel.setAttribute("aria-busy", String(pending));
   const spent =
     getCurrentMonthExpenseTotal();
 
@@ -1150,10 +1154,42 @@ function updateBudgetUI() {
 
     budgetStatusElement.className =
       `budget-status ${status.className}`;
+    if (totals === "error" || budgetError) {
+      if (totals === "error") budgetSpentElement.textContent = "—";
+      budgetRemainingElement.textContent = "—";
+      budgetProgress.style.width = "0%";
+      budgetStatusElement.className = "budget-status neutral";
+      budgetStatusElement.textContent = budgetError || "Retry loading totals to see your remaining budget.";
+    }
   }
 }
 
+const retryTotals = $("retryTotals");
+retryTotals.addEventListener("click", () => loadDashboardSummary());
+
+function displayTotals(state) {
+  dashboardSection.dataset.totals = state;
+  retryTotals.hidden = state !== "error";
+  dashboardSection.querySelectorAll(".summary-grid, .monthly-summary-grid, .dashboard-analytics")
+    .forEach(section => section.setAttribute("aria-busy", String(state === "pending")));
+  if (state === "error") {
+    dashboardSection.querySelectorAll(".card-amount, .monthly-summary-value")
+      .forEach(value => value.textContent = "—");
+    if (categoryChartSubtitle) categoryChartSubtitle.textContent = "This month";
+  }
+  updateBudgetUI();
+}
+
+function prepareDashboard() {
+  ensureBudgetPanel();
+  displayTotals("pending");
+  updatePager(true);
+}
+
 function showDashboard() {
+  prepareDashboard();
+  dashboardSection.inert = false;
+  document.documentElement.classList.remove("restoring-session");
   authSection?.classList.add(
     "hidden"
   );
@@ -1189,12 +1225,12 @@ function showDashboard() {
       `Welcome, ${currentUser.name}`;
   }
 
-  ensureBudgetPanel();
-  updateSummary();
   syncBudget();
 }
 
 function showAuth() {
+  document.documentElement.classList.remove("restoring-session");
+  dashboardSection.inert = true;
   authSection?.classList.remove(
     "hidden"
   );
@@ -2780,7 +2816,6 @@ function updateSummary() {
   updateMonthlySummary();
   renderMonthlyChart();
   renderCategoryChart();
-  updateBudgetUI();
 }
 
 function renderTransactions() {
@@ -3272,6 +3307,8 @@ const txNext = $("txNextPage");
 const txInfo = $("txPageInfo");
 
 function updatePager(busy = false) {
+  dashboardSection.dataset.page = busy ? "pending" : "ready";
+  $("txListContainer").setAttribute("aria-busy", String(busy));
   if (txNav) txNav.hidden = txPages <= 1;
   if (txPrevious) txPrevious.disabled = busy || txPage <= 1;
   if (txNext) txNext.disabled = busy || txPage >= txPages;
@@ -3309,6 +3346,7 @@ async function loadPage(page) {
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "btn btn-primary";
+    if (txCountBadge) txCountBadge.textContent = "—";
     retry.textContent = "Retry loading transactions";
     retry.onclick = () => loadPage(page);
     txList?.replaceChildren(retry);
@@ -3321,14 +3359,17 @@ async function loadPage(page) {
 // Fetch all-month totals only on sign-in and after changes, not on page turns.
 async function loadDashboardSummary() {
   const request = ++summaryRequest;
+  displayTotals("pending");
   try {
     const data = await apiRequest("/transactions/summary", { cache: "no-store" });
     if (request !== summaryRequest) return;
     if (!Array.isArray(data.summary)) throw new Error("Missing transaction summary.");
     dashboardRows = data.summary;
     updateSummary();
+    displayTotals("ready");
   } catch (error) {
     if (request === summaryRequest) {
+      displayTotals("error");
       showToast("Totals unavailable or outdated. Refresh to retry. " + error.message, "error");
     }
   }
@@ -4112,6 +4153,7 @@ function logout() {
   ++pageRequest;
   ++summaryRequest;
   dashboardRows = [];
+  if (categoryChartSubtitle) categoryChartSubtitle.textContent = "This month";
   txPage = txPages = 1;
   txTotal = 0;
   updatePager();
@@ -4179,6 +4221,7 @@ async function checkExistingSession() {
     return;
   }
 
+  prepareDashboard();
   try {
     const data =
       await apiRequest(

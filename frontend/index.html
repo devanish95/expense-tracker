@@ -312,8 +312,16 @@
     }
   </style>
 
+  <script>
+    // Avoid flashing the sign-in form while restoring a saved session.
+    try {
+      if (location.hash !== "#recover" && localStorage.getItem("authToken")) {
+        document.documentElement.classList.add("restoring-session");
+      }
+    } catch {}
+  </script>
   <script
-    src="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.umd.min.js"
+    src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
     defer
   ></script>
 
@@ -773,6 +781,9 @@
       <section
         class="dashboard-section hidden"
         id="dashboardSection"
+        data-totals="pending"
+        data-page="pending"
+        inert
       >
 
         <div class="summary-grid">
@@ -824,6 +835,9 @@
 
         </div>
 
+        <button id="retryTotals" type="button" class="btn btn-primary" hidden>
+          Retry loading totals
+        </button>
         <div class="dashboard-analytics">
 
           <div class="panel analytics-panel">
@@ -845,6 +859,9 @@
             </div>
 
             <div class="chart-container chart-large">
+              <div class="load-bars" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
               <canvas id="monthlyChart"></canvas>
             </div>
 
@@ -872,6 +889,7 @@
             </div>
 
             <div class="chart-container chart-donut">
+              <div class="load-ring" aria-hidden="true"></div>
               <canvas id="categoryChart"></canvas>
             </div>
 
@@ -1172,6 +1190,9 @@
 
             </div>
 
+            <div class="load-rows" aria-hidden="true">
+              <i></i><i></i><i></i><i></i>
+            </div>
             <div
               class="tx-list-container"
               id="txListContainer"

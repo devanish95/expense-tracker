@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "node backend/server.js",
+    "start": "node server.js",
     "test": "node test.js"
   },
   "dependencies": {
@@ -13,7 +13,8 @@
     "express": "^4.22.3",
     "google-auth-library": "^11.0.2",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.13.6"
+    "mongoose": "^9.13.6",
+    "nodemailer": "^10.0.3"
   },
   "devDependencies": {
     "mongodb-memory-server-core": "^12.1.0",

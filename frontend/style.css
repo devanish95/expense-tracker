@@ -5761,3 +5761,105 @@ body:has(#themeToggleInput:checked) .budget-panel .budget-status.danger {
 .otp-login-toggle {
   display: none !important;
 }
+
+/* Dashboard loading and handoff */
+.restoring-session #authSection,
+#retryTotals[hidden], .load-rows, .load-ring, .load-bars,
+[data-page="pending"] #txListContainer { display: none !important; }
+.restoring-session #dashboardSection { display: block !important; }
+#dashboardSection {
+  --ghost: rgba(151,186,223,.15);
+  --glint: rgba(201,234,255,.14);
+}
+body:has(#themeToggleInput:checked) #dashboardSection {
+  --ghost: rgba(63,100,149,.14);
+  --glint: rgba(255,255,255,.65);
+}
+#retryTotals { margin: 0 0 1rem; }
+@keyframes sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes reveal-data { from { opacity: 0; } to { opacity: 1; } }
+[data-totals="pending"] :is(.card-amount,.monthly-summary-value),
+[data-page="pending"] #txCountBadge,
+.budget-panel[aria-busy="true"] :is(strong,.budget-status,.budget-progress-track) {
+  position: relative;
+  visibility: hidden;
+}
+[data-totals="pending"] :is(.card-amount,.monthly-summary-value)::after,
+[data-page="pending"] #txCountBadge::after,
+.budget-panel[aria-busy="true"] :is(strong,.budget-status,.budget-progress-track)::after {
+  content: "";
+  position: absolute;
+  inset: 15% auto 15% 0;
+  width: min(70%, 7ch);
+  border-radius: 6px;
+  visibility: visible;
+}
+#dashboardSection[data-page="pending"] #txCountBadge::after,
+.budget-panel[aria-busy="true"] .budget-progress-track::after { width: 100%; }
+.budget-panel[aria-busy="true"] .budget-status::after { width: min(80%, 18rem); }
+[data-totals="pending"] :is(.card-amount,.monthly-summary-value)::after,
+[data-page="pending"] #txCountBadge::after,
+.budget-panel[aria-busy="true"] :is(strong,.budget-status,.budget-progress-track)::after,
+.load-bars i, .load-ring, .load-rows i::before, .load-rows i::after {
+  background: linear-gradient(105deg, transparent 35%, var(--glint), transparent 65%) 0 0 / 240% 100% var(--ghost);
+  animation: sweep 1.5s ease-in-out infinite;
+}
+[data-totals="pending"] .load-bars {
+  display: flex !important;
+  position: absolute;
+  inset: 12% 7%;
+  gap: 6%;
+  align-items: end;
+  border-bottom: 1px solid var(--ghost);
+}
+.load-bars i { flex: 1; height: 42%; border-radius: 6px 6px 0 0; }
+.load-bars i:nth-child(2) { height: 66%; }
+.load-bars i:nth-child(3) { height: 51%; }
+.load-bars i:nth-child(4) { height: 81%; }
+.load-bars i:nth-child(5) { height: 59%; }
+.load-bars i:nth-child(6) { height: 94%; }
+[data-totals="pending"] .load-ring {
+  display: block !important;
+  position: absolute;
+  height: 70%;
+  max-width: 90%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  mask-image: radial-gradient(circle closest-side, transparent 62%, black 63%);
+}
+#dashboardSection:not([data-totals="ready"]) .chart-container canvas { visibility: hidden; }
+[data-totals="error"] .chart-container::after {
+  content: "Chart unavailable";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+[data-page="pending"] .load-rows { display: grid !important; gap: 12px; }
+.load-rows i {
+  display: grid;
+  grid-template-columns: 1fr 23%;
+  align-items: center;
+  padding: 18px 16px;
+  border: 1px solid var(--ghost);
+  border-radius: 14px;
+}
+.load-rows i::before, .load-rows i::after {
+  content: "";
+  height: 15px;
+  border-radius: 5px;
+}
+.load-rows i::before { width: 60%; margin-bottom: 20px; box-shadow: 0 21px 0 -2px var(--ghost); }
+.load-rows i:nth-child(even)::before { width: 43%; }
+[data-totals="ready"] :is(.card-amount,.monthly-summary-value,.chart-container canvas),
+[data-page="ready"] :is(#txListContainer,#txCountBadge),
+.budget-panel[aria-busy="false"] :is(strong,.budget-status,.budget-progress-track) {
+  animation: reveal-data .24s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  #dashboardSection :is(.load-bars i,.load-ring,.card-amount,.monthly-summary-value,canvas,
+  #txListContainer,#txCountBadge,strong,.budget-status,.budget-progress-track),
+  #dashboardSection *::before, #dashboardSection *::after { animation: none !important; }
+}
+.budget-panel[aria-busy="true"] strong { display: block; width: 100%; }
+.budget-panel[aria-busy="true"] .budget-status { min-width: min(14rem, 100%); }
