@@ -11,7 +11,7 @@
 
   <title>Expense Tracker - Personal Finance</title>
 
-  <link rel="stylesheet" href="style.css?v=access5">
+  <link rel="stylesheet" href="style.css?v=profile1">
 
   <style>
     .otp-login-toggle {
@@ -324,7 +324,7 @@
   ></script>
 
   <script
-    src="script.js?v=access5"
+    src="script.js?v=profile1"
     defer
   ></script>
   <style>
@@ -374,6 +374,8 @@
       #txPageInfo { order: -1; width: 100%; }
     }
   </style>
+  <link rel="stylesheet" href="profile.css?v=1">
+  <script src="profile.js?v=1" defer></script>
 </head>
 
 <body>
@@ -453,10 +455,11 @@
             Welcome, User
           </span>
 
+          <button type="button" id="accountBtn" aria-haspopup="dialog" aria-label="Open profile" title="My profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></svg><span>Profile</span></button>
           <button
             type="button"
             class="btn btn-outline-danger btn-sm"
-            id="logoutBtn"
+            id="logoutBtn" aria-label="Log out"
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M8 12h13m-5-5 5 5-5 5"/></svg> Log out
           </button>
@@ -1325,5 +1328,68 @@
       <button id="signOutHere" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg><span>Log out</span></button>
     </div>
   </dialog>
+
+  <dialog id="accountPanel" aria-labelledby="acct-title">
+    <svg class="ac-land" aria-hidden="true" viewBox="0 0 460 150" preserveAspectRatio="xMidYMax slice">
+<defs>
+ <linearGradient id="acSky" x2="0" y2="1"><stop stop-color="#102049"/><stop offset=".55" stop-color="#286b97"/><stop offset="1" stop-color="#99ffe0"/></linearGradient>
+ <radialGradient id="acGlow"><stop stop-color="#cbfffe" stop-opacity=".63"/><stop offset="1" stop-color="#5ce8ff" stop-opacity="0"/></radialGradient>
+ <path id="acPine" d="M0-50L-5-33H-3L-8-23H-5L-11-11H-6L-13 0H13L6-11H11L5-23H8L3-33H5Z"/>
+</defs>
+<path fill="url(#acSky)" d="M0 0H460V150H0Z"/>
+<g fill="white" opacity=".72"><circle cx="92" cy="15" r="1"/><circle cx="229" cy="42" r="0.45"/><circle cx="101" cy="62" r="1"/><circle cx="252" cy="23" r="0.7"/><circle cx="151" cy="58" r="0.7"/><circle cx="100" cy="32" r="1"/><circle cx="60" cy="41" r="1"/><circle cx="345" cy="22" r="0.45"/><circle cx="86" cy="30" r="0.45"/><circle cx="376" cy="46" r="1"/><circle cx="259" cy="25" r="1"/><circle cx="456" cy="63" r="0.45"/><circle cx="366" cy="38" r="0.7"/><circle cx="3" cy="43" r="0.7"/><circle cx="112" cy="93" r="0.7"/><circle cx="275" cy="44" r="1"/><circle cx="293" cy="67" r="0.7"/><circle cx="422" cy="34" r="1"/><circle cx="362" cy="38" r="1"/><circle cx="58" cy="36" r="0.7"/><circle cx="290" cy="64" r="0.45"/><circle cx="253" cy="87" r="1"/><circle cx="406" cy="20" r="0.45"/><circle cx="105" cy="82" r="1"/><circle cx="412" cy="55" r="0.45"/><circle cx="208" cy="65" r="0.7"/><circle cx="293" cy="12" r="1"/><circle cx="103" cy="75" r="0.7"/><circle cx="273" cy="43" r="1"/><circle cx="278" cy="60" r="0.45"/><circle cx="251" cy="18" r="0.7"/><circle cx="77" cy="62" r="0.45"/><circle cx="127" cy="82" r="0.45"/><circle cx="278" cy="45" r="0.45"/><circle cx="401" cy="80" r="0.7"/><circle cx="405" cy="74" r="1"/><circle cx="348" cy="67" r="0.45"/><circle cx="68" cy="88" r="0.45"/><circle cx="244" cy="51" r="0.7"/><circle cx="92" cy="49" r="0.7"/><circle cx="66" cy="34" r="1"/><circle cx="203" cy="87" r="1"/><circle cx="184" cy="18" r="0.7"/><circle cx="173" cy="93" r="1"/><circle cx="154" cy="16" r="0.7"/><circle cx="357" cy="69" r="0.45"/><circle cx="292" cy="54" r="0.45"/><circle cx="393" cy="20" r="1"/><circle cx="378" cy="83" r="0.7"/><circle cx="2" cy="65" r="1"/><circle cx="286" cy="58" r="1"/><circle cx="51" cy="1" r="1"/><circle cx="394" cy="32" r="0.7"/><circle cx="380" cy="51" r="0.7"/><circle cx="312" cy="71" r="0.7"/><circle cx="444" cy="53" r="0.45"/><circle cx="115" cy="22" r="0.45"/><circle cx="188" cy="93" r="1"/><circle cx="152" cy="63" r="0.45"/><circle cx="399" cy="11" r="0.7"/></g>
+<circle cx="344" cy="68" r="91" fill="url(#acGlow)"/><circle cx="344" cy="68" r="19" fill="#e3fffa"/>
+<path fill="#70cdd5" d="M0 99L38 67 64 84 107 58 153 89 174 79 229 104 285 72 320 88 354 78 380 91 430 54 460 78V150H0Z"/>
+<path fill="#398cad" d="M0 69L22 83 48 72 102 101 145 78 191 110 278 92 311 99 377 65 408 85 460 65V150H0Z"/>
+<path fill="#205181" d="M0 53L76 92 121 98 182 119 260 112 342 101 403 81 460 51V150H0Z"/>
+<path fill="#123658" d="M0 89Q58 95 118 118T281 130L384 109 460 79V150H0Z"/>
+<g fill="#0c192c"><path d="M0 118Q230 164 460 118V150H0Z"/><use href="#acPine" transform="translate(0 129) scale(1.24)"/><use href="#acPine" transform="translate(5 130) scale(1.18)"/><use href="#acPine" transform="translate(10 131) scale(1.22)"/><use href="#acPine" transform="translate(15 132) scale(0.98)"/><use href="#acPine" transform="translate(20 133) scale(1.12)"/><use href="#acPine" transform="translate(25 134) scale(0.78)"/><use href="#acPine" transform="translate(30 135) scale(0.66)"/><use href="#acPine" transform="translate(35 135) scale(0.96)"/><use href="#acPine" transform="translate(40 136) scale(0.86)"/><use href="#acPine" transform="translate(45 137) scale(0.86)"/><use href="#acPine" transform="translate(50 138) scale(0.54)"/><use href="#acPine" transform="translate(55 138) scale(0.58)"/><use href="#acPine" transform="translate(60 139) scale(0.70)"/><use href="#acPine" transform="translate(65 140) scale(0.44)"/><use href="#acPine" transform="translate(70 140) scale(0.54)"/><use href="#acPine" transform="translate(75 141) scale(0.64)"/><use href="#acPine" transform="translate(80 142) scale(0.76)"/><use href="#acPine" transform="translate(85 142) scale(0.66)"/><use href="#acPine" transform="translate(90 143) scale(0.50)"/><use href="#acPine" transform="translate(95 143) scale(0.50)"/><use href="#acPine" transform="translate(100 144) scale(0.52)"/><use href="#acPine" transform="translate(105 144) scale(0.62)"/><use href="#acPine" transform="translate(110 145) scale(0.72)"/><use href="#acPine" transform="translate(115 145) scale(0.28)"/><use href="#acPine" transform="translate(120 146) scale(0.68)"/><use href="#acPine" transform="translate(125 146) scale(0.62)"/><use href="#acPine" transform="translate(130 147) scale(0.28)"/><use href="#acPine" transform="translate(135 147) scale(0.36)"/><use href="#acPine" transform="translate(140 147) scale(0.36)"/><use href="#acPine" transform="translate(145 148) scale(0.34)"/><use href="#acPine" transform="translate(150 148) scale(0.32)"/><use href="#acPine" transform="translate(155 148) scale(0.30)"/><use href="#acPine" transform="translate(160 149) scale(0.54)"/><use href="#acPine" transform="translate(165 149) scale(0.42)"/><use href="#acPine" transform="translate(170 149) scale(0.28)"/><use href="#acPine" transform="translate(175 149) scale(0.60)"/><use href="#acPine" transform="translate(180 150) scale(0.60)"/><use href="#acPine" transform="translate(185 150) scale(0.34)"/><use href="#acPine" transform="translate(190 150) scale(0.60)"/><use href="#acPine" transform="translate(195 150) scale(0.58)"/><use href="#acPine" transform="translate(200 150) scale(0.46)"/><use href="#acPine" transform="translate(205 150) scale(0.26)"/><use href="#acPine" transform="translate(210 150) scale(0.54)"/><use href="#acPine" transform="translate(215 150) scale(0.62)"/><use href="#acPine" transform="translate(220 150) scale(0.62)"/><use href="#acPine" transform="translate(225 150) scale(0.64)"/><use href="#acPine" transform="translate(230 150) scale(0.30)"/><use href="#acPine" transform="translate(235 150) scale(0.66)"/><use href="#acPine" transform="translate(240 150) scale(0.28)"/><use href="#acPine" transform="translate(245 150) scale(0.40)"/><use href="#acPine" transform="translate(250 150) scale(0.46)"/><use href="#acPine" transform="translate(255 150) scale(0.52)"/><use href="#acPine" transform="translate(260 150) scale(0.46)"/><use href="#acPine" transform="translate(265 150) scale(0.62)"/><use href="#acPine" transform="translate(270 150) scale(0.58)"/><use href="#acPine" transform="translate(275 150) scale(0.60)"/><use href="#acPine" transform="translate(280 150) scale(0.52)"/><use href="#acPine" transform="translate(285 149) scale(0.44)"/><use href="#acPine" transform="translate(290 149) scale(0.24)"/><use href="#acPine" transform="translate(295 149) scale(0.52)"/><use href="#acPine" transform="translate(300 149) scale(0.64)"/><use href="#acPine" transform="translate(305 148) scale(0.32)"/><use href="#acPine" transform="translate(310 148) scale(0.68)"/><use href="#acPine" transform="translate(315 148) scale(0.26)"/><use href="#acPine" transform="translate(320 147) scale(0.42)"/><use href="#acPine" transform="translate(325 147) scale(0.58)"/><use href="#acPine" transform="translate(330 147) scale(0.56)"/><use href="#acPine" transform="translate(335 146) scale(0.52)"/><use href="#acPine" transform="translate(340 146) scale(0.38)"/><use href="#acPine" transform="translate(345 145) scale(0.38)"/><use href="#acPine" transform="translate(350 145) scale(0.34)"/><use href="#acPine" transform="translate(355 144) scale(0.58)"/><use href="#acPine" transform="translate(360 144) scale(0.30)"/><use href="#acPine" transform="translate(365 143) scale(0.36)"/><use href="#acPine" transform="translate(370 143) scale(0.64)"/><use href="#acPine" transform="translate(375 142) scale(0.54)"/><use href="#acPine" transform="translate(380 142) scale(0.36)"/><use href="#acPine" transform="translate(385 141) scale(0.56)"/><use href="#acPine" transform="translate(390 140) scale(0.80)"/><use href="#acPine" transform="translate(395 140) scale(0.64)"/><use href="#acPine" transform="translate(400 139) scale(0.56)"/><use href="#acPine" transform="translate(405 138) scale(0.52)"/><use href="#acPine" transform="translate(410 138) scale(0.70)"/><use href="#acPine" transform="translate(415 137) scale(0.62)"/><use href="#acPine" transform="translate(420 136) scale(0.66)"/><use href="#acPine" transform="translate(425 135) scale(0.60)"/><use href="#acPine" transform="translate(430 135) scale(0.88)"/><use href="#acPine" transform="translate(435 134) scale(1.00)"/><use href="#acPine" transform="translate(440 133) scale(0.92)"/><use href="#acPine" transform="translate(445 132) scale(1.02)"/><use href="#acPine" transform="translate(450 131) scale(0.92)"/><use href="#acPine" transform="translate(455 130) scale(1.28)"/><use href="#acPine" transform="translate(460 129) scale(1.04)"/></g>
+</svg>
+    <header>
+      <button type="button" id="acct-back" aria-label="Back to profile" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+      <h2 id="acct-title">My profile</h2>
+      <button type="button" id="acct-close" aria-label="Close profile" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </header>
+    <div id="acct-loading" role="status">Loading profile…</div>
+    <section id="acct-details" hidden>
+      <div class="acct-hero">
+        <strong id="acct-avatar"></strong>
+        <div><h3 id="acct-name"></h3><div id="acct-email"></div></div>
+      </div>
+      <div class="ac-facts">
+        <div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 15h2"/></svg><span>Member since</span><b id="acct-since"></b></div>
+        <div><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6ZM8 12l3 3 5-6"/></svg><span>This browser</span><b id="acct-trust"></b></div>
+      </div>
+      <form id="acct-edit">
+        <label for="acct-input">Display name</label>
+        <div class="ac-row"><div class="acct-field"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></svg><input id="acct-input" required minlength="2" maxlength="100" autocomplete="name"></div>
+        <button type="submit" class="acct-primary"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg> Save</button></div>
+      </form>
+      <button type="button" id="acct-password"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18v11H3zM7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg><span>Change password</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+    </section>
+    <form id="acct-change" hidden>
+      <div class="ac-shield"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6ZM8 12l3 3 5-6"/></svg></div>
+      <p class="acct-notice">This will log you out from all devices and remove trust from all browsers.</p>
+      <input type="text" autocomplete="username" id="acct-username" hidden>
+        <label for="acct-current">Current password</label>
+        <div class="acct-field">
+          <input id="acct-current" type="password" required autocomplete="current-password" placeholder="Enter current password">
+          <button type="button" class="acct-eye" aria-label="Show current password" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12Q12 -4 22 12Q12 28 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button>
+        </div>
+        <label for="acct-new">New password</label>
+        <div class="acct-field">
+          <input id="acct-new" type="password" required autocomplete="new-password" placeholder="At least 12 characters">
+          <button type="button" class="acct-eye" aria-label="Show new password" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12Q12 -4 22 12Q12 28 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button>
+        </div>
+        <label for="acct-confirm">Confirm new password</label>
+        <div class="acct-field">
+          <input id="acct-confirm" type="password" required autocomplete="new-password" placeholder="Repeat new password">
+          <button type="button" class="acct-eye" aria-label="Show confirm new password" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12Q12 -4 22 12Q12 28 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button>
+        </div>
+      <button type="submit" class="acct-primary"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18v11H3zM7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg><span>Update password</span></button>
+    </form>
+    <div id="acct-alert" role="status"></div>
+  </dialog>
+
 </body>
 </html>

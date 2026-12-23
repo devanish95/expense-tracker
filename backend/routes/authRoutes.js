@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 
 const {
+  getProfile, updateProfile, changePassword,
   logout, logoutAll, ipLimit,
   registerUser,
   loginUser,
@@ -17,6 +18,9 @@ const {
 const { protect } = require('../middleware/authMiddleware');
 
 router.use(ipLimit);
+router.get('/profile', protect, getProfile);
+router.post('/profile', protect, updateProfile);
+router.post('/change-password', protect, changePassword);
 router.post('/logout', logout);
 router.post('/logout-all', protect, logoutAll);
 

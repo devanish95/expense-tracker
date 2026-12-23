@@ -420,7 +420,65 @@ const resetPassword = wrap(async (req, res, body) => {
 const getMe = wrap(async (req, res) =>
   res.json({ success: true, user: profile(req.user) }),
 );
+// Scope edits to the authenticated account and the session version we checked.
+function accountMatch(user) {
+  return { _id: user._id, __v: user.__v ?? { $exists: false } };
+}
+const getProfile = wrap(async (req, res) => {
+  const user = await User.findOne(accountMatch(req.user))
+    .select("name email password authProvider createdAt");
+  if (!user) return fail(res, 401, "Please sign in again.");
+  return res.json({ success: true, user: {
+    ...profile(user), hasPassword: Boolean(user.password),
+    provider: user.authProvider, joined: user.createdAt,
+    trusted: sessions.trusted(req, req.user)
+  }});
+});
+
+const updateProfile = wrap(async (req, res, body) => {
+  if (Object.keys(body).some(key => key !== "name"))
+    return fail(res, 400, "Only the display name can be edited.");
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (name.length < 2 || name.length > 100 || /[\p{Cc}\p{Bidi_Control}]/u.test(name))
+    return fail(res, 400, "Enter a display name of 2 to 100 characters.");
+  if (!(await allowed("edit-profile", req.user.id, 15, 15)))
+    return fail(res, 429, slowDown);
+  const user = await User.findOneAndUpdate(accountMatch(req.user), { $set: { name } },
+    { returnDocument: "after", runValidators: true }).select("name email");
+  if (!user) return fail(res, 401, "Please sign in again.");
+  return res.json({ success: true, user: profile(user) });
+});
+
+const changePassword = wrap(async (req, res, body) => {
+  const { currentPassword, newPassword } = body;
+  if (typeof currentPassword !== "string" || !currentPassword)
+    return fail(res, 400, "Enter the current password.");
+  if (!validPassword(newPassword)) return fail(res, 400, passwordHint);
+  if (!(await allowed("change-password", req.user.id, 5, 15)))
+    return fail(res, 429, slowDown);
+  const match = accountMatch(req.user);
+  const user = await User.findOne(match).select("password");
+  if (!user) return fail(res, 401, "Please sign in again.");
+  if (!user.password) return fail(res, 400, "Use email recovery to set a password.");
+  if (!(await user.comparePassword(currentPassword)))
+    return fail(res, 403, "Current password is incorrect.");
+  if (await user.comparePassword(newPassword))
+    return fail(res, 400, "Choose a different password.");
+  // Prevent two simultaneous changes from both succeeding.
+  const password = await bcrypt.hash(newPassword, 12);
+  const changed = await User.updateOne({ ...match, password: user.password }, {
+    $set: { password }, $inc: { __v: 1 },
+    $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 }
+  });
+  if (!changed.matchedCount) return fail(res, 409, "Account changed. Sign in again.");
+  sessions.clear(res);
+  sessions.forget(res);
+  res.clearCookie(cookieName, cookieOptions);
+  return res.json({ success: true });
+});
+
 module.exports = {
+  getProfile, updateProfile, changePassword,
   logout, logoutAll, ipLimit,
   registerUser,
   loginUser,

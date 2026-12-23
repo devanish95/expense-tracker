@@ -4327,7 +4327,8 @@ async function endSession(all) {
   finally { buttons.forEach(b => b.disabled = false); allDevices.onchange(); }
 }
 
-function logout() {
+function logout(message = "You have been logged out.") {
+  $("accountPanel")?.close();
   ++exportEpoch;
   exporting = false;
   resetReport();
@@ -4385,9 +4386,7 @@ function logout() {
 
   resetTransactionForm();
 
-  showToast(
-    "You have been logged out."
-  );
+  showToast(message);
 }
 
 // Other devices lose access on their next request. Refresh an idle visible
