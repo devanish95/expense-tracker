@@ -64,7 +64,16 @@ async function handler(req,res){
     const categories=await Category.find({user}).select("name color icon").lean();
     const rules=await Rule.find({user}).sort({next:1}).select("-user -__v").lean();
     res.json({success:true,categories,rules,posted});
-  }catch(err){res.status(500).json({success:false,message:"Refresh to check the latest planner changes."})}
+  } catch (err) {
+    // The response middleware logs this once with the request ID and status.
+    const types = ["MongoServerError", "MongoNetworkError", "MongoServerSelectionError",
+      "MongooseServerSelectionError", "CastError", "ValidationError", "TypeError"];
+    res.locals.plannerFailure = {
+      operation: "planner",
+      errorType: types.includes(err?.name) ? err.name : "Error"
+    };
+    res.status(500).json({success:false,message:"Refresh to check the latest planner changes."});
+  }
 }
 const router=require("express").Router();
 router.post("/sync",handler).post("/category",handler).post("/schedule",handler).delete("/schedule/:id",handler);

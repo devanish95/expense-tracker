@@ -30,7 +30,8 @@ function headers(req, res, next) {
     if (res.statusCode >= 500 || res.statusCode === 429)
       console.error(JSON.stringify({
         event: "request_failed", id, status: res.statusCode,
-        ...res.locals.transactionFailure
+        ...res.locals.transactionFailure,
+        ...res.locals.plannerFailure
       }));
   });
   next();

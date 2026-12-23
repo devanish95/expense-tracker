@@ -31,6 +31,28 @@ before(async () => {
 after(async () => { await mongoose.disconnect(); await mongo?.stop(); });
 const {advance,Rule}=require('./controllers/planner');
 const send=(path,body={},cookie=token,method="post")=>request(app)[method]("/api/budget/planner/"+path).set("Cookie",cookie).set("X-Expense-Request","1").send(body);
+test("Planner logs one sanitised event per failed request", async t => {
+  const {Category} = require("./controllers/planner");
+  const log = t.mock.method(console, "error", () => {});
+  for (const name of ["MongoNetworkError", "private-marker"]) {
+    const stub = t.mock.method(Category, "find", () => {
+      throw Object.assign(new Error("private-marker"), {name});
+    });
+    const response = await send("sync").expect(500);
+    stub.mock.restore();
+    assert.equal(log.mock.callCount(), 1);
+    const event = JSON.parse(log.mock.calls[0].arguments[0]);
+    assert.deepEqual(event, {
+      event: "request_failed", status: 500, operation: "planner",
+      id: response.headers["x-request-id"],
+      errorType: name === "MongoNetworkError" ? name : "Error"
+    });
+    assert.ok(event.id);
+    assert.doesNotMatch(response.text, /private-marker/);
+    log.mock.resetCalls();
+  }
+});
+
 test("Month end restores original day",()=>{
  assert.equal(advance("2028-01-31",31),"2028-02-29");
  assert.equal(advance("2028-02-29",31),"2028-03-31");

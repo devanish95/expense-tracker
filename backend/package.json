@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js"
+    "test": "node test.js && node --test --test-concurrency=1 categoryBudget.test.js goals.test.js planner.test.js profile.test.js transaction-logging.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

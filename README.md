@@ -83,11 +83,10 @@ Open [localhost:5000](http://localhost:5000) and register with an email address 
 <details>
 <summary>Run backend tests</summary>
 
-Run both commands from the repository root. The tests use a temporary database and simulated email and Google services. The first run may download MongoDB.
+Run `npm test` from the repository root to run all backend suites. The tests use a temporary database and simulated email and Google services. The first run may download MongoDB.
 
 ```powershell
-npm --prefix backend test
-node --test --test-concurrency=1 backend/categoryBudget.test.js backend/goals.test.js backend/planner.test.js backend/profile.test.js backend/transaction-logging.test.js
+npm test
 ```
 
 </details>

@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "node backend/server.js"
+    "start": "node backend/server.js",
+    "test": "npm --prefix backend test"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
