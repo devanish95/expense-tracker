@@ -1,6 +1,20 @@
 const mongoose = require('mongoose');
 const Transaction = require('../models/Transaction');
 
+// The response middleware writes one event with the request ID and status.
+// Keep error messages, query parameters and user data out of the event.
+const knownErrors = new Set([
+  'CastError', 'ValidationError', 'MongoServerError', 'MongoNetworkError',
+  'MongoServerSelectionError', 'MongooseServerSelectionError', 'TypeError'
+]);
+
+function recordFailure(res, operation, error) {
+  res.locals.transactionFailure = {
+    operation,
+    errorType: knownErrors.has(error?.name) ? error.name : 'Error'
+  };
+}
+
 // Accept rupee amounts with at most two decimal places.
 function parseAmount(value) {
   if (typeof value !== 'number' && typeof value !== 'string') return null;
@@ -91,6 +105,7 @@ const getTransactions = async (req, res) => {
       transactions
     });
   } catch (error) {
+    recordFailure(res, 'list', error);
     res.status(500).json({
       success: false,
       message: 'Server error while fetching transactions'
@@ -147,6 +162,7 @@ const addTransaction = async (req, res) => {
       transaction
     });
   } catch (error) {
+    recordFailure(res, 'create', error);
     res.status(500).json({
       success: false,
       message: 'Server error while adding transaction'
@@ -235,6 +251,7 @@ const updateTransaction = async (req, res) => {
       transaction: updatedTransaction
     });
   } catch (error) {
+    recordFailure(res, 'update', error);
     res.status(500).json({
       success: false,
       message: 'Server error while updating transaction'
@@ -279,6 +296,7 @@ const deleteTransaction = async (req, res) => {
       message: 'Transaction deleted successfully'
     });
   } catch (error) {
+    recordFailure(res, 'delete', error);
     res.status(500).json({
       success: false,
       message: 'Server error while deleting transaction'
@@ -309,6 +327,7 @@ const getTransactionSummary = async (req, res) => {
     ]);
     return res.json({ success: true, summary });
   } catch (error) {
+    recordFailure(res, 'summary', error);
     return res.status(500).json({
       success: false,
       message: 'Unable to load dashboard totals'

@@ -25,10 +25,13 @@ function headers(req, res, next) {
   if (production) res.set("Strict-Transport-Security", "max-age=31536000");
   const id = randomUUID();
   res.set("X-Request-Id", id);
-  // Only fixed event names, status and a correlation ID. No headers, URLs or bodies.
+  // Only fixed labels, status and a correlation ID. No headers, URLs or bodies.
   res.on("finish", () => {
     if (res.statusCode >= 500 || res.statusCode === 429)
-      console.error(JSON.stringify({ event: "request_failed", id, status: res.statusCode }));
+      console.error(JSON.stringify({
+        event: "request_failed", id, status: res.statusCode,
+        ...res.locals.transactionFailure
+      }));
   });
   next();
 }
