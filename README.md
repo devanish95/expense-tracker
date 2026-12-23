@@ -1,45 +1,68 @@
 # Expense Tracker
 
-[Live demo](https://expense-tracker-chi-sage-39.vercel.app/) · [Local setup](#local-setup) · [Tests](#tests)
+[Open the live app](https://expense-tracker-chi-sage-39.vercel.app/) · [Money planner](#money-planner) · [Local setup](#local-setup) · [Tests](#tests)
 
-Track income and expenses in Indian rupees, compare six months of cash flow and see how much of this month’s budget is left. Each account has its own transactions and monthly budgets.
+Expense Tracker helps you see where your money went, set spending limits and plan for upcoming expenses. It tracks amounts in Indian rupees and works on desktop and mobile in light and dark modes.
 
-![Six months of income and expenses, category breakdown and progress toward a monthly budget](docs/screenshots/overview.png)
+![Dashboard showing the balance, six months of income and expenses, and current spending by category](docs/screenshots/overview.png)
 
-The screenshots use fictional records. In this example, spending ₹30,309 against a ₹45,000 budget leaves ₹14,691 for the month.
+*All screenshots use a demo account with fictional transactions.*
 
-## Working with transactions
+## Budgets and savings
 
-- Record income or expenses with a date, category, description and amount to two decimal places.
-- Search descriptions and categories, then narrow the results by type or date range.
-- Edit or delete individual entries. Export all matching pages to CSV.
-- Switch between dark and light themes on desktop and mobile.
+The demo account spent **₹30,850 of a ₹42,000 monthly budget** in December. That leaves **₹11,150** for the month, even though Shopping is already **₹300 over** its own limit.
 
-![Transaction form next to searchable history, date filters, pagination and CSV export](docs/screenshots/transactions.png)
+![Category budgets showing Shopping over its limit and Food at 80 percent](docs/screenshots/limits.png)
 
-## Sign-in and session controls
+Set an overall monthly budget and separate limits for individual categories. The wallet shows the sum of category limits, which can differ from the monthly budget. The planner flags spending at 80% of a limit and marks it as reached at 100%.
 
-<p align="center">
-  <img src="docs/screenshots/verification.png" width="36%" alt="Email code entry with optional browser trust">
-  &nbsp;&nbsp;
-  <img src="docs/screenshots/logout.png" width="36%" alt="Sign out here or turn on logout from all devices">
-</p>
+### Savings goals
 
-- **Email verification** — New accounts and untrusted browsers require a six-digit code that expires in five minutes. Google sign-in also uses this check on untrusted browsers.
-- **Trusted browsers** — After verification, users can skip email codes on a personal browser for up to 30 days. A password or Google sign-in is still required.
-- **Sessions** — Signed sessions use HttpOnly, SameSite=Strict cookies with Secure enabled in production. Normal logout preserves browser trust. Password reset and logout from all devices revoke sessions and browser trust across the account.
-- **API controls** — The server checks transaction ownership, limits authentication requests by IP and applies same-origin checks to writes. Response headers include a Content Security Policy.
-- **Diagnostics** — Failed transaction requests returning HTTP 500 log the operation, a fixed error category, status and request ID. Match the ID against the response’s X-Request-Id header. The transaction logger omits request bodies, raw exception messages and credentials.
+Choose a target amount, month and cover. Record contributions as you save. Each goal shows how much is left and the monthly contribution needed to reach it. Recording savings leaves income, expenses and the transaction balance unchanged.
+
+![A laptop goal with ₹33,250 saved toward ₹95,000 and a suggested monthly contribution](docs/screenshots/goals.png)
+
+## Money planner
+
+![Monthly comparison, top expense category, budget alerts and planner tools](docs/screenshots/planner.png)
+
+| Tool | What you can do |
+| --- | --- |
+| Calendar | Browse months and select a day to see its transactions. |
+| Recurring | Schedule monthly income or expenses. Stop future entries while keeping past transactions. |
+| Categories | Create an expense category with a name, icon and colour. Use it for transactions and category budgets. |
+| Reports | Export matching transactions across all pages to Excel or preview a statement and choose **Print / Save as PDF**. |
+
+**When recurring entries appear.** The app checks for due entries when the planner syncs, including when you open the app. It uses India Standard Time. A schedule set for 31 January posts on the last day of February and returns to 31 March. If you skip a month, the next sync adds missed entries.
+
+### Transactions and reports
+
+Add, edit or delete transactions. Search descriptions and categories, then filter by type, category or date range. Download CSV from transaction history, or use **Money planner → Reports** for Excel and PDF.
+
+<details>
+<summary>View the report preview</summary>
+
+![Report preview with income, expenses, net cash flow, category shares and transaction detail](docs/screenshots/statement.png)
+
+</details>
+
+## Account and data controls
+
+- Edit your display name, check whether the browser is trusted and manage your password from **Profile**.
+- New accounts and sign-ins on untrusted browsers require a six-digit email code. It expires after five minutes. This also applies to Google sign-in.
+- Trust a personal browser for up to 30 days. Signing in still requires a password or Google account. Logging out locally keeps browser trust. Password resets and **Log out from all devices** revoke sessions and browser trust across the account.
+- The server checks account ownership, limits authentication requests by IP and checks the origin of writes. It sets a Content Security Policy and uses HttpOnly, SameSite=Strict session cookies with Secure enabled in production.
+- Transaction failures that return HTTP 500 include a request ID. Match the response's `X-Request-Id` to the server log without logging credentials, request bodies or raw database errors.
 
 ## Architecture
 
 | Layer | Implementation |
 | --- | --- |
-| Browser | HTML, CSS, JavaScript and Chart.js |
-| API | Node.js and Express for authentication, transactions and budgets |
-| Storage | MongoDB with Mongoose |
-| Identity and mail | bcryptjs, JSON Web Tokens, Google Identity Services and Nodemailer |
-| Deployment | Vercel routes the UI and API through `api/index.js` |
+| Frontend | HTML, CSS, JavaScript and Chart.js in `frontend/` |
+| API | Node.js and Express with routes, controllers and middleware in `backend/` |
+| Storage | MongoDB with Mongoose. Goal amounts and category limits use integer paise. |
+| Authentication | bcryptjs, signed JWT sessions, Google Identity Services and Nodemailer |
+| Hosting | Vercel routes the frontend and API through `api/index.js` |
 
 ## Local setup
 
@@ -87,13 +110,13 @@ Open [localhost:5000](http://localhost:5000) and register with an inbox you cont
 
 ## Tests
 
-Run both commands from the repository root.
+Run both commands from the repository root after installing the backend development dependencies.
 
 ```powershell
 npm --prefix backend test
-node --test backend/transaction-logging.test.js
+node --test --test-concurrency=1 backend/categoryBudget.test.js backend/goals.test.js backend/planner.test.js backend/profile.test.js backend/transaction-logging.test.js
 ```
 
-The integration suite uses temporary MongoDB storage and simulated email and Google services. The first run may download a MongoDB binary. The suite deliberately triggers HTTP 429 and 503 responses to check rate limits and email failure handling.
+The first command checks authentication, sessions, transactions and monthly budgets. The second covers category limits, goal updates from multiple tabs, recurring schedules, profile changes and transaction error logging.
 
-The logging suite simulates database failures for listing, creating, updating, deleting and summarizing transactions. It verifies one sanitized event per failure and checks that the request ID matches the response.
+Tests use temporary MongoDB storage and simulated email and Google services. The first run may download a MongoDB binary. The suite deliberately triggers HTTP 429 and 503 responses to verify rate limiting and email failure handling. Check the final pass and fail counts.
