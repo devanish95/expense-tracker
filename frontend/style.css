@@ -6235,3 +6235,13 @@ body dialog.access-panel[id] {
 }
 @media(max-height:590px){.access-art {display:none}dialog.access-panel{padding-block:20px}.access-panel h2{font-size:20px}.access-panel .remember-choice{margin:12px 0}.access-panel .dismiss{top:4px;right:4px}}
 @media(prefers-reduced-motion:reduce){.access-panel *,.access-panel *::before {animation:none!important;transition:none!important;transform:none}.remember-choice input:checked::before{transform:translateX(18px)}}
+
+/* Keep theme toggle stable in both themes */
+.app-header .header-content .theme-toggle,
+.app-header .header-content .theme-toggle:is(:hover, :active, :focus, :focus-visible),
+body:has(#themeToggleInput:checked) .app-header .header-content .theme-toggle,
+body:has(#themeToggleInput:checked) .app-header .header-content .theme-toggle:is(:hover, :active, :focus, :focus-visible) {
+  transform: none !important;
+  translate: none !important;
+  top: 0 !important;
+}

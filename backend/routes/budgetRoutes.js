@@ -14,6 +14,8 @@ const {
 
 // Authentication required for all budget routes
 router.use(protect);
+const categoryBudget = require("../controllers/categoryBudgetController");
+router.route("/categories").get(categoryBudget).put(categoryBudget).delete(categoryBudget);
 
 // Budget routes
 router

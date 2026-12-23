@@ -976,6 +976,7 @@ async function syncBudget(amount) {
   const saving = amount !== undefined;
   const month = getMonthKey(new Date());
   const id = ++budgetRequest;
+  if (!saving) categoryBudgets.load();
   const key = getBudgetStorageKey();
   const active = () => id === budgetRequest && !!currentUser;
   if (month !== budgetMonth) {
@@ -1045,6 +1046,7 @@ window.addEventListener("focus", () => {
 });
 
 function updateBudgetUI() {
+  categoryBudgets.refresh();
   if (!dashboardSection) {
     return;
   }
@@ -4328,6 +4330,7 @@ async function endSession(all) {
 }
 
 function logout(message = "You have been logged out.") {
+  categoryBudgets.clear();
   $("accountPanel")?.close();
   ++exportEpoch;
   exporting = false;
