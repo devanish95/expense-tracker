@@ -85,3 +85,8 @@ body #accountPanel #acct-alert.saved {color:var(--tint)}
 #userNav #logoutBtn {flex:none!important}
 @media(max-width:900px){.app-header .header-content #userNav #userGreeting {display:none!important}}
 @media(max-width:350px){.app-header .header-content:has(#userNav:not(.hidden)) .brand-icon {display:none!important}}
+
+/* Theme at right */
+.app-header .header-content:has(#userNav:not(.hidden)) {justify-content:flex-start!important}
+.app-header .header-content #userNav:not(.hidden) {margin-left:auto!important}
+.app-header .header-content:has(#userNav:not(.hidden)) #themeToggleInput + label.theme-toggle {margin:0!important;flex:none!important;transform:none!important}

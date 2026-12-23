@@ -976,7 +976,7 @@ async function syncBudget(amount) {
   const saving = amount !== undefined;
   const month = getMonthKey(new Date());
   const id = ++budgetRequest;
-  if (!saving) categoryBudgets.load();
+  if (!saving) { categoryBudgets.load(); savingsGoals.load(); }
   const key = getBudgetStorageKey();
   const active = () => id === budgetRequest && !!currentUser;
   if (month !== budgetMonth) {
@@ -1046,6 +1046,7 @@ window.addEventListener("focus", () => {
 });
 
 function updateBudgetUI() {
+  planner.insights();
   categoryBudgets.refresh();
   if (!dashboardSection) {
     return;
@@ -3489,6 +3490,9 @@ async function loadDashboardSummary() {
 }
 
 async function loadTransactions(page = 1) {
+  const activeUser=currentUser;
+  if(activeUser) await planner.load();
+  if(currentUser!==activeUser)return;
   if (!currentUser) return;
   populateCategoryFilter();
   await Promise.all([loadPage(page), loadDashboardSummary()]);
@@ -3514,7 +3518,7 @@ function populateCategoryFilter() {
     "Entertainment",
     "Salary",
     "Freelance",
-    "Other"
+    "Other",...expenseCategories.slice(6)
   ];
 
   categoryFilter.innerHTML =
@@ -4331,6 +4335,8 @@ async function endSession(all) {
 
 function logout(message = "You have been logged out.") {
   categoryBudgets.clear();
+  savingsGoals.clear();
+  planner.clear();
   $("accountPanel")?.close();
   ++exportEpoch;
   exporting = false;

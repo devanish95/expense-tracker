@@ -5,7 +5,7 @@ const schema = new mongoose.Schema({
   month: { type: String, required: true, match: /^\d{4}-(0[1-9]|1[0-2])$/ },
   category: {
     type: String, required: true,
-    enum: ["Food", "Shopping", "Transport", "Bills", "Entertainment", "Other"]
+    maxlength: 24
   },
   paise: { type: Number, required: true, min: 1, max: 99999999999, validate: Number.isSafeInteger }
 }, { timestamps: true });

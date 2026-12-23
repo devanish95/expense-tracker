@@ -153,6 +153,7 @@ const categoryBudgets = (() => {
       meter.style.width = Math.min(100,percent)+"%";
       if (difference < 0) meter.style.background = "#ff948c";
     }
+    if(ready) planner.alerts(total,spent,limits);
     const priority = key => limits.has(key) ? (spent.get(key)||0)/limits.get(key) : -1;
     const ordered = [...expenseCategories];
     if (ready) ordered.sort((a,b) => priority(b)-priority(a));
@@ -167,18 +168,20 @@ const categoryBudgets = (() => {
       const status = !ready ? "—" : !limit ? "No limit" : amount > limit ? fmt(amount-limit)+" over" :
         amount === limit ? "Limit reached" : fmt(limit-amount)+" left";
       button.dataset.state = pct>100 ? "over" : pct>=80 ? "near" : "normal";
-      button.innerHTML = `<i class="cb-icon">${icon(paths[category])}</i>
-        <span class="cb-info"><b>${category}</b><span>${status}</span></span>
+      button.innerHTML = `<i class="cb-icon">${icon(paths[category] || paths.Other)}</i>
+        <span class="cb-info"><b></b><span>${status}</span></span>
         <span class="cb-bar"><span class="cb-track"><span></span></span>
         <span>${ready && limit ? Math.round(pct*10)/10+"%":""}</span></span>
         <span class="cb-amount"><b>${ready?fmt(amount):"—"}</b><span>${limit?"of "+fmt(limit):"spent"}</span></span>
         <span class="cb-action">${limit ? icon("M4 16 16 4l4 4L8 20l-5 1ZM14 6l4 4") : icon("M12 5v14M5 12h14")}</span>`;
+      button.querySelector(".cb-info b").textContent=category;
+      planner.decorate(button,category);
       button.title = (limit ? "Edit " : "Set ") + category + " limit";
       button.querySelector(".cb-track span").style.width = Math.min(100,pct)+"%";
       button.onclick = () => {
         editing = category;
         dialog.dataset.category = category;
-        form.querySelector("i").innerHTML = icon(paths[category]);
+        form.querySelector("i").innerHTML = icon(paths[category] || paths.Other);
         form.querySelector("h2").textContent = category+" budget";
         form.querySelector("p").textContent = header.querySelector("p span").textContent+(ready?" · "+fmt(amount)+" spent":"");
         form.querySelector("[role=alert]").textContent = "";

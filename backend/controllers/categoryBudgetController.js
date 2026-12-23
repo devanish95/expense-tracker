@@ -1,5 +1,6 @@
 const Limit = require("../models/CategoryBudget");
-const categories = Limit.schema.path("category").enumValues;
+const categories = ["Food","Shopping","Transport","Bills","Entertainment","Other"];
+const {Category} = require("./planner");
 
 // Keep category limits independent of the existing monthly budget.
 module.exports = async function categoryBudget(req, res) {
@@ -11,7 +12,7 @@ module.exports = async function categoryBudget(req, res) {
   const scope = {user:req.user._id, month};
   try {
     if (req.method === "PUT" || req.method === "DELETE") {
-      if (!categories.includes(category)) return invalid("Choose an expense category.");
+      if (typeof category!=="string" || (!categories.includes(category) && !await Category.exists({user:scope.user,name:category}))) return invalid("Choose an expense category.");
       const key = {...scope, category};
       if (req.method === "PUT") {
         const paise = req.body?.paise;
