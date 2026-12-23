@@ -1,4 +1,5 @@
-const jwt = require("jsonwebtoken");
+const sessions = require("../middleware/sessions");
+const { clientIP } = require("../middleware/security");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const mongoose = require("mongoose");
@@ -6,9 +7,40 @@ const nodemailer = require("nodemailer");
 const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/User");
 
+// Only server-generated codes and UTC timestamps are passed to this template.
+function accountMail(kind, value) {
+  const [title, intro] = {
+    signup: ["Verify your email", "Enter this code in Expense Tracker to finish creating your account."],
+    login: ["Your sign-in code", "Enter this code in Expense Tracker to sign in."],
+    reset: ["Reset your password", "Enter this code in Expense Tracker to choose a new password."],
+    alert: ["New sign-in", "Someone signed in to your Expense Tracker account. If this was you, no action is needed."]
+  }[kind];
+  const alert = kind === "alert";
+  return `<div style="background:#edf3f7;padding:24px 10px;font:15px/1.55 Arial,sans-serif;color:#415269">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:auto;max-width:492px;background:#ffffff;border-radius:20px;border:1px solid #dce5ec">
+      <tr><td style="background:#101e33;border-radius:19px 19px 0 0;padding:20px 24px;color:white;font:bold 18px Arial,sans-serif">
+        <span style="display:inline-block;background:#62e3d8;color:#102138;border-radius:10px;font:bold 22px/36px Arial;width:36px;text-align:center;vertical-align:middle">₹</span>&nbsp; Expense Tracker
+      </td></tr>
+      <tr><td style="padding:28px 24px 24px">
+        <h1 style="color:#14233a;margin:0 0 10px;font:bold 25px/1.2 Arial,sans-serif">${title}</h1>
+        <p style="margin:0 0 22px">${intro}</p>
+        <div style="background:#e9faf8;color:#105b59;border:1px solid #c3eee8;text-align:center;padding:18px 4px;border-radius:14px">
+          ${alert ? '<div style="font-size:13px">Sign-in time</div>' : ""}
+          <strong style="font-size:${alert ? "16px" : "32px"};letter-spacing:${alert ? "0" : "5px"}">${value}</strong>
+          ${alert ? "" : '<div style="font-size:13px">Expires in 5 minutes</div>'}
+        </div>
+        <p style="margin:22px 0 0;font-size:14px">${alert
+          ? "<b>Don’t recognize this sign-in?</b><br>Secure your email account, then reset your Expense Tracker password to sign out on all devices."
+          : "<b>Never share this code.</b><br>If you didn’t request it, ignore this email."}</p>
+      </td></tr>
+      <tr><td style="padding:16px 24px;border-top:1px solid #e3ebf0;font-size:12px;color:#53647a">Expense Tracker &nbsp;·&nbsp; Account security</td></tr>
+    </table></div>`;
+}
+
 const google = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const mail = nodemailer.createTransport({
   service: "gmail",
+  connectionTimeout: 7000, greetingTimeout: 7000, socketTimeout: 12000,
   auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
 });
 const FIVE_MIN = 300000;
@@ -79,7 +111,7 @@ function wrap(fn) {
         return fail(res, 503, "Authentication is unavailable.");
       return await fn(req, res, req.body || {});
     } catch (error) {
-      console.error("Authentication request failed", error.name);
+      console.error("Authentication request failed");
       if (error.code === 11000)
         return fail(res, 409, "Unable to complete request. Please try again.");
       return fail(
@@ -93,20 +125,105 @@ function wrap(fn) {
 function profile(user) {
   return { id: user._id, _id: user._id, name: user.name, email: user.email };
 }
-function session(res, user, status = 200) {
-  const token = jwt.sign(
-    { id: user._id, version: user.__v ?? 0 },
-    process.env.JWT_SECRET,
-    { algorithm: "HS256", expiresIn: "1d" },
-  );
-  return res
-    .status(status)
-    .json({
-      success: true,
-      token,
-      user: profile(user),
-      message: status === 201 ? "Registration successful" : "Login successful",
+const Challenge = mongoose.models.SignInCode || mongoose.model("SignInCode",
+  new mongoose.Schema({
+    _id: String, binding: String, proof: String,
+    expiresAt: { type: Date, expires: 0 },
+  })
+);
+
+// Recheck credentials on confirmation. A code is tied to one request and cannot
+// cross accounts, purposes or password/session version changes.
+async function confirmEmail(res, body, email, purpose, identity) {
+  const binding = digest(JSON.stringify([purpose, email, identity]));
+  if (body.challenge !== undefined || body.code !== undefined) {
+    if (typeof body.challenge !== "string" || !/^[a-f0-9]{48}$/.test(body.challenge) ||
+        typeof body.code !== "string" || !/^\d{6}$/.test(body.code)) {
+      fail(res, 400, "Enter the six-digit code.");
+      return false;
+    }
+    if (!(await allowed("code-check", email, 5, 5))) {
+      fail(res, 429, slowDown);
+      return false;
+    }
+    const used = await Challenge.findOneAndDelete({
+      _id: body.challenge, binding,
+      proof: digest(body.challenge + ":" + body.code),
+      expiresAt: { $gt: new Date() }
     });
+    if (!used) fail(res, 400, "Incorrect or expired code. Try again or request a fresh code.");
+    return !!used;
+  }
+  if (!(await allowed("sign-in-mail", email, 5, 15))) {
+    fail(res, 429, slowDown);
+    return false;
+  }
+  const challenge = crypto.randomBytes(24).toString("hex");
+  const code = String(crypto.randomInt(100000, 1000000));
+  const action = purpose === "signup" ? "create an account" : "sign in";
+  await Challenge.create({
+    _id: challenge, binding, proof: digest(challenge + ":" + code),
+    expiresAt: new Date(Date.now() + FIVE_MIN)
+  });
+  try {
+    await mail.sendMail({
+      from: process.env.EMAIL_USER, to: email,
+      subject: "Expense Tracker • Verify your email to " + action,
+      html: accountMail(purpose === "signup" ? "signup" : "login", code),
+      text: "Your code is " + code + " to " + action +
+        ". It expires in 5 minutes. Never share it. If this wasn't you, ignore the code and review your account security."
+    });
+    res.status(202).json({success:true, challenge});
+  } catch {
+    await Challenge.deleteOne({_id:challenge});
+    fail(res, 503, "Email delivery failed. Please try again later.");
+  }
+  return false;
+}
+
+async function session(res, user, status = 200, remember = false) {
+  if (status === 200) {
+    try {
+      await mail.sendMail({
+        from: process.env.EMAIL_USER, to: user.email,
+        subject: "Expense Tracker • Sign-in alert",
+        html: accountMail("alert", new Date().toUTCString()),
+        text: "Your account was signed in at " + new Date().toUTCString() +
+          ". If this wasn't you, secure your email, reset your Expense Tracker password and log out all devices."
+      });
+    } catch { console.error("Sign-in alert delivery failed"); }
+  }
+  sessions.issue(res, user);
+  if (remember) sessions.remember(res, user);
+  return res.status(status).json({
+    success:true, user:profile(user),
+    message: status === 201 ? "Registration successful" : "Login successful"
+  });
+}
+
+const logout = wrap(async (req,res) => {
+  await sessions.revoke(req);
+  sessions.clear(res);
+  return res.json({success:true});
+});
+const logoutAll = wrap(async (req,res) => {
+  await User.updateOne({_id:req.user._id}, {
+    $inc:{__v:1}, $unset:{resetPasswordToken:1,resetPasswordExpires:1}
+  });
+  sessions.clear(res);
+  sessions.forget(res);
+  return res.json({success:true});
+});
+
+async function ipLimit(req,res,next) {
+  if (req.method !== "POST" || /^\/logout(?:-all)?\/?$/i.test(req.path)) return next();
+  try {
+    if (!(await allowed("auth-ip", clientIP(req), 60, 15))) {
+      res.set("Retry-After", "900");
+      return fail(res,429,slowDown);
+    }
+    next();
+  } catch { return fail(res,503,"Sign-in temporarily unavailable."); }
 }
 
 const registerUser = wrap(async (req, res, body) => {
@@ -115,7 +232,7 @@ const registerUser = wrap(async (req, res, body) => {
   if (!email || name.length < 2 || name.length > 100)
     return fail(res, 400, "Enter a valid name and email.");
   if (!validPassword(body.password)) return fail(res, 400, passwordHint);
-  if (!(await allowed("register", email, 5, 15)))
+  if (!(await allowed("register", email, 10, 15)))
     return fail(res, 429, slowDown);
   if (await User.exists({ email }))
     return fail(
@@ -123,7 +240,9 @@ const registerUser = wrap(async (req, res, body) => {
       409,
       "Unable to register. Try signing in or recovering your account.",
     );
+  if (!(await confirmEmail(res, body, email, "signup", [name,body.password]))) return;
   const user = new User({
+    isVerified: true,
     name,
     email,
     password: body.password,
@@ -132,7 +251,7 @@ const registerUser = wrap(async (req, res, body) => {
   // Leave the optional unique Google field absent for password accounts.
   user.googleId = undefined;
   await user.save();
-  return session(res, user, 201);
+  return session(res, user, 201, body.rememberBrowser === true);
 });
 const loginUser = wrap(async (req, res, body) => {
   const email = emailOf(body.email);
@@ -143,9 +262,13 @@ const loginUser = wrap(async (req, res, body) => {
   const user = await User.findOne({ email });
   if (!user || !(await user.comparePassword(password)))
     return fail(res, 401, "Invalid email or password.");
-  return session(res, user);
+  if (body.challenge === undefined && body.code === undefined && sessions.trusted(req,user))
+    return session(res,user);
+  if (!(await confirmEmail(res, body, email, "login", [user.id,user.__v ?? 0]))) return;
+  return session(res, user, 200, body.rememberBrowser === true);
 });
-const googleLogin = wrap(async (req, res, { credential }) => {
+const googleLogin = wrap(async (req, res, body) => {
+  const {credential} = body;
   if (!process.env.GOOGLE_CLIENT_ID)
     return fail(res, 503, "Google login unavailable.");
   if (typeof credential !== "string" || !credential)
@@ -172,6 +295,7 @@ const googleLogin = wrap(async (req, res, { credential }) => {
         "Please use your original sign-in method or reset your password.",
       );
     const name = String(payload.name || email.split("@")[0]).trim();
+    if (!(await confirmEmail(res, body, email, "google-signup", payload.sub))) return;
     user = await User.create({
       name: name.length >= 2 ? name : "User",
       email,
@@ -179,8 +303,13 @@ const googleLogin = wrap(async (req, res, { credential }) => {
       authProvider: "google",
       isVerified: true,
     });
+    return session(res, user, 201, body.rememberBrowser === true);
   }
-  return session(res, user);
+  if (user.email !== email) return fail(res,401,"Google email does not match this account.");
+  if (body.challenge === undefined && body.code === undefined && sessions.trusted(req,user))
+    return session(res,user);
+  if (!(await confirmEmail(res, body, email, "google", [user.id,user.__v ?? 0]))) return;
+  return session(res, user, 200, body.rememberBrowser === true);
 });
 
 const sendOtp = wrap(async (req, res, body) => {
@@ -208,22 +337,7 @@ const sendOtp = wrap(async (req, res, body) => {
           "Your password reset code is " +
           otp +
           ". It expires in five minutes. Do not share this code. If you did not request it, ignore this email.",
-        html: `
-          <div style="background:#f1f5f9;padding:20px 10px;font-family:Arial,sans-serif;color:#172033">
-            <div style="max-width:460px;margin:auto;background:#fff;border-radius:14px;overflow:hidden">
-              <div style="background:#101b31;color:#fff;padding:18px 24px;font-size:19px;font-weight:bold">
-                <span style="color:#5eead4">₹</span> Expense Tracker
-              </div>
-              <div style="padding:24px;text-align:center">
-                <h2 style="margin:0 0 12px;font-size:21px">Reset your password</h2>
-                <p>Enter this code in Expense Tracker.</p>
-                <div style="background:#ecfeff;color:#155e75;padding:16px 0;border-radius:10px;font-size:30px;font-weight:bold;letter-spacing:5px">${otp}</div>
-                <p>Valid for <strong>5 minutes</strong>.</p>
-                <p style="font-size:14px;line-height:1.6;color:#475569">Never share this code. If you didn’t request a password reset, you can ignore this email.</p>
-              </div>
-            </div>
-          </div>
-        `,
+        html: accountMail("reset", otp),
       });
     } catch {
       await User.updateOne(
@@ -294,6 +408,8 @@ const resetPassword = wrap(async (req, res, body) => {
     $inc: { __v: 1 },
     $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 },
   });
+  sessions.clear(res);
+  sessions.forget(res);
   res.clearCookie(cookieName, cookieOptions);
   if (!changed.matchedCount) return fail(res, 400, invalid);
   return res.json({
@@ -305,6 +421,7 @@ const getMe = wrap(async (req, res) =>
   res.json({ success: true, user: profile(req.user) }),
 );
 module.exports = {
+  logout, logoutAll, ipLimit,
   registerUser,
   loginUser,
   googleLogin,

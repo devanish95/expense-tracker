@@ -7,7 +7,8 @@ module.exports = async (req, res) => {
 
     return app(req, res);
   } catch (error) {
-    console.error("Vercel API error:", error);
+    console.error("API startup failed");
+    res.setHeader("Cache-Control", "no-store");
 
     return res.status(500).json({
       success: false,

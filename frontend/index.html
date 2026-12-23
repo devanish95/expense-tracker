@@ -11,7 +11,7 @@
 
   <title>Expense Tracker - Personal Finance</title>
 
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=access5">
 
   <style>
     .otp-login-toggle {
@@ -312,14 +312,6 @@
     }
   </style>
 
-  <script>
-    // Avoid flashing the sign-in form while restoring a saved session.
-    try {
-      if (location.hash !== "#recover" && localStorage.getItem("authToken")) {
-        document.documentElement.classList.add("restoring-session");
-      }
-    } catch {}
-  </script>
   <script
     src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
     defer
@@ -332,7 +324,7 @@
   ></script>
 
   <script
-    src="script.js"
+    src="script.js?v=access5"
     defer
   ></script>
   <style>
@@ -466,7 +458,7 @@
             class="btn btn-outline-danger btn-sm"
             id="logoutBtn"
           >
-            Logout
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M8 12h13m-5-5 5 5-5 5"/></svg> Log out
           </button>
 
         </div>
@@ -1209,7 +1201,7 @@
             <dialog id="dateSheet" aria-labelledby="rangeTitle">
               <div class="range-flex">
                 <strong id="rangeTitle">Date range</strong>
-                <button id="closeRange" aria-label="Close calendar">×</button>
+                <button id="closeRange" aria-label="Close calendar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
               </div>
               <div class="quick-dates">
                 <button data-period="7">Last 7 days</button>
@@ -1280,6 +1272,58 @@
 
   </div>
 
+  <dialog class="access-panel" id="securityCodePanel" aria-labelledby="securityTitle" aria-describedby="securityHelp">
+    <form id="securityForm">
+      <svg class="access-art" aria-hidden="true" viewBox="0 0 184 94">
+ <defs><linearGradient id="envelope" x2=".35" y2="1"><stop stop-color="#74f9ee"/><stop offset="1" stop-color="#2376ef"/></linearGradient></defs>
+ <g fill="none" stroke="currentColor" opacity=".25"><ellipse cx="92" cy="49" rx="80" ry="27" transform="rotate(-12 92 49)" stroke-dasharray="3 5"/><circle cx="92" cy="47" r="46" opacity=".55"/></g>
+ <path fill="currentColor" d="M39 14q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8M155 52q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6"/>
+ <circle cx="33" cy="62" r="3" fill="currentColor"/><circle cx="144" cy="20" r="2.5" fill="currentColor"/>
+ <path fill="#1964bc" d="M54 37 88 11q4-3 8 0l34 26v39H54z"/>
+ <rect x="62" y="17" width="60" height="53" rx="7" fill="#ecfaff"/>
+ <path stroke="#80bde1" stroke-width="4" stroke-linecap="round" d="M75 30h33M75 39h22"/>
+ <path fill="url(#envelope)" d="M54 36l38 24 38-24v35q0 8-8 8H62q-8 0-8-8z"/>
+ <path fill="url(#envelope)" stroke="#c4ffff" stroke-opacity=".46" d="M56 76l31-20q5-4 10 0l31 20q-2 3-7 3H62z"/>
+ <path fill="#083f70" stroke="#96fff6" stroke-width="2" d="M127 46l16 6v10q0 14-16 21-16-7-16-21V52z"/>
+ <path d="m120 63 5 5 9-10" fill="none" stroke="#74ffea" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h2 id="securityTitle">Check your email</h2>
+      <p id="securityHelp">Enter the 6-digit code from your inbox.</p>
+      <div class="digits">
+      <input id="securityCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus aria-label="Six-digit verification code">
+        <span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      </div>
+      <div class="validity"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/></svg>Valid for 5 minutes</div>
+      <label class="remember-choice" for="rememberBrowser">
+        <input id="rememberBrowser" type="checkbox" role="switch" autocomplete="off">
+        <span>Trust this browser<small>Skip codes for 30 days on this device.</small></span>
+      </label>
+      <p class="access-error" role="alert"></p>
+      <button class="access-main" type="submit"><span>Verify code</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      <button class="access-back dismiss" type="button" aria-label="Cancel verification"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </form>
+  </dialog>
+  <dialog class="access-panel" id="signOutPanel" aria-labelledby="signOutTitle">
+    <svg class="access-art" aria-hidden="true" viewBox="0 0 184 94">
+ <defs><linearGradient id="door" x2=".35" y2="1"><stop stop-color="#ffaf76"/><stop offset="1" stop-color="#e52d5c"/></linearGradient></defs>
+ <g fill="none" stroke="currentColor" opacity=".25"><ellipse cx="92" cy="49" rx="80" ry="27" transform="rotate(-12 92 49)" stroke-dasharray="3 5"/><circle cx="92" cy="47" r="46" opacity=".55"/></g>
+ <path fill="currentColor" d="M39 14q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8M155 52q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6"/>
+ <circle cx="33" cy="62" r="3" fill="currentColor"/><circle cx="144" cy="20" r="2.5" fill="currentColor"/>
+ <path d="M51 76h83" stroke="#fa7d6b" stroke-width="3" stroke-linecap="round"/>
+ <rect x="65" y="15" width="48" height="60" rx="5" fill="#68223e" stroke="#ffab91" stroke-width="3"/>
+ <path d="M64 16q0-3 4-4l25-6q5-1 5 5v70q0 5-5 4l-29-9z" fill="url(#door)" stroke="#ffb799" stroke-width="1.5"/>
+ <ellipse cx="90" cy="47" rx="2.7" ry="3.5" fill="white"/>
+ <path d="M106 46h34m-13-13 13 13-13 13" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <h2 id="signOutTitle">Log out?</h2>
+    <p id="scopeNote" aria-live="polite">You’ll stay signed in on other devices.</p>
+    <label class="remember-choice" for="signOutAll">
+      <input id="signOutAll" type="checkbox" role="switch" autocomplete="off" aria-describedby="scopeNote">
+      <span>Log out from all devices<small>Clear trust on every browser.</small></span>
+    </label>
+    <p class="access-error" role="alert"></p>
+    <div class="exit-actions">
+      <button class="access-back" type="button" autofocus>Cancel</button>
+      <button id="signOutHere" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg><span>Log out</span></button>
+    </div>
+  </dialog>
 </body>
-
 </html>

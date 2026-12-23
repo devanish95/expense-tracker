@@ -1,6 +1,8 @@
 const API_URL = "/api";
 
-let authToken = localStorage.getItem("authToken");
+try { localStorage.removeItem("authToken"); } catch {}
+const sessionChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("expense-access") : null;
+if (sessionChannel) sessionChannel.onmessage = () => location.reload();
 let currentUser = null;
 let transactions = [];
 let dashboardRows = [];
@@ -243,10 +245,7 @@ async function apiRequest(
     ...(options.headers || {})
   };
 
-  if (authToken) {
-    headers.Authorization =
-      `Bearer ${authToken}`;
-  }
+  headers["X-Expense-Request"] = "1";
 
   const response =
     await fetch(
@@ -269,6 +268,12 @@ async function apiRequest(
     };
   }
 
+  if (response.status === 202 && data.challenge)
+    return requestCode(endpoint, options, data.challenge);
+  if (response.status === 401 && currentUser && !endpoint.startsWith("/auth/login")) {
+    signOutPanel.close();
+    logout();
+  }
   if (!response.ok) {
     throw new Error(
       data.message ||
@@ -967,12 +972,12 @@ function checkBudgetResponse(data, month) {
 }
 
 async function syncBudget(amount) {
-  if (!currentUser || !authToken) return;
+  if (!currentUser) return;
   const saving = amount !== undefined;
   const month = getMonthKey(new Date());
   const id = ++budgetRequest;
   const key = getBudgetStorageKey();
-  const active = () => id === budgetRequest && !!currentUser && !!authToken;
+  const active = () => id === budgetRequest && !!currentUser;
   if (month !== budgetMonth) {
     budgetMonth = month;
     budgetValue = 0;
@@ -3482,7 +3487,7 @@ async function loadDashboardSummary() {
 }
 
 async function loadTransactions(page = 1) {
-  if (!authToken || !currentUser) return;
+  if (!currentUser) return;
   populateCategoryFilter();
   await Promise.all([loadPage(page), loadDashboardSummary()]);
 }
@@ -3836,16 +3841,8 @@ async function registerUser(
         }
       );
 
-    authToken =
-      data.token;
-
-    currentUser =
-      data.user;
-
-    localStorage.setItem(
-      "authToken",
-      authToken
-    );
+    currentUser = data.user;
+    sessionChannel?.postMessage("login");
 
     registerForm.reset();
 
@@ -3933,16 +3930,8 @@ async function loginUser(
         }
       );
 
-    authToken =
-      data.token;
-
-    currentUser =
-      data.user;
-
-    localStorage.setItem(
-      "authToken",
-      authToken
-    );
+    currentUser = data.user;
+    sessionChannel?.postMessage("login");
 
     loginForm.reset();
 
@@ -4217,16 +4206,8 @@ function handleGoogleCredentialResponse(
   )
     .then(
       (data) => {
-        authToken =
-          data.token;
-
-        currentUser =
-          data.user;
-
-        localStorage.setItem(
-          "authToken",
-          authToken
-        );
+        currentUser = data.user;
+    sessionChannel?.postMessage("login");
 
         showDashboard();
 
@@ -4255,6 +4236,97 @@ function handleGoogleCredentialResponse(
 
 
 
+function requestCode(endpoint, options, challenge) {
+  const panel = $("securityCodePanel");
+  const form = $("securityForm");
+  const input = $("securityCode");
+  const error = panel.querySelector(".access-error");
+  const submit = panel.querySelector(".access-main");
+  if (panel.open) throw new Error("Finish the open verification first.");
+  return new Promise((resolve, reject) => {
+    form.reset();
+    $("rememberBrowser").checked = false;
+    const cells = panel.querySelectorAll(".digits i");
+    input.oninput = () => {
+      input.value = input.value.replace(/[^0-9]/g, "").slice(0, 6);
+      cells.forEach((cell, i) => {
+        cell.textContent = input.value[i] || "";
+        cell.classList.toggle("current", i === input.value.length);
+      });
+    };
+    input.onpaste = event => {
+      const digits = event.clipboardData?.getData("text").replace(/[^0-9]/g, "");
+      if (digits?.length === 6 && !input.readOnly) {
+        event.preventDefault();
+        input.value = digits;
+        input.oninput();
+      }
+    };
+    input.onclick = () => input.select();
+    input.oninput();
+    error.textContent = "";
+    let busy = false;
+    function setBusy(state) {
+      busy = state;
+      input.readOnly = state;
+      $("rememberBrowser").disabled = state;
+      for (const button of panel.querySelectorAll("button")) button.disabled = state;
+      submit.querySelector("span").textContent = state ? "Verifying…" : "Verify code";
+    }
+    function finish(result) {
+      form.onsubmit = panel.oncancel = panel.querySelector(".access-back").onclick = null;
+      panel.close();
+      form.reset();
+      if (result) resolve(result);
+      else reject(new Error("Verification cancelled."));
+    }
+    panel.oncancel = e => { e.preventDefault(); if (!busy) finish(); };
+    panel.querySelector(".access-back").onclick = () => finish();
+    form.onsubmit = async e => {
+      e.preventDefault();
+      if (busy) return;
+      setBusy(true);
+      error.textContent = "";
+      try {
+        const body = JSON.stringify({...JSON.parse(options.body), challenge, code: input.value, rememberBrowser: $("rememberBrowser").checked});
+        const result = await apiRequest(endpoint, {...options, body});
+        finish(result);
+      } catch (err) {
+        error.textContent = err.message;
+        input.select();
+      } finally { setBusy(false); }
+    };
+    setBusy(false);
+    panel.showModal();
+  });
+}
+
+const signOutPanel = $("signOutPanel");
+signOutPanel.querySelector(".access-back").onclick = () => signOutPanel.close();
+signOutPanel.oncancel = e => { if ($("signOutHere").disabled) e.preventDefault(); };
+const allDevices = $("signOutAll");
+allDevices.onchange = () => {
+  $("scopeNote").textContent = allDevices.checked
+    ? "Every browser will need a new email code."
+    : "You’ll stay signed in on other devices.";
+  $("signOutHere").querySelector("span").textContent = allDevices.checked ? "Log out all" : "Log out";
+};
+$("signOutHere").onclick = () => endSession(allDevices.checked);
+async function endSession(all) {
+  const error = signOutPanel.querySelector(".access-error");
+  const buttons = signOutPanel.querySelectorAll("button, input");
+  error.textContent = "";
+  buttons.forEach(b => b.disabled = true);
+  $("signOutHere").querySelector("span").textContent = "Logging out…";
+  try {
+    await apiRequest(all ? "/auth/logout-all" : "/auth/logout", {method:"POST"});
+    signOutPanel.close();
+    sessionChannel?.postMessage("logout");
+    logout();
+  } catch (err) { error.textContent = err.message; }
+  finally { buttons.forEach(b => b.disabled = false); allDevices.onchange(); }
+}
+
 function logout() {
   ++exportEpoch;
   exporting = false;
@@ -4278,8 +4350,6 @@ function logout() {
   });
   populateCategoryFilter();
 
-  authToken =
-    null;
 
   currentUser =
     null;
@@ -4293,9 +4363,6 @@ function logout() {
   budgetValue =
     0;
 
-  localStorage.removeItem(
-    "authToken"
-  );
 
   monthlyChart?.destroy();
 
@@ -4323,12 +4390,24 @@ function logout() {
   );
 }
 
-async function checkExistingSession() {
-  if (!authToken) {
-    showAuth();
+// Other devices lose access on their next request. Refresh an idle visible
+// screen too, including a tab restored from the browser's back/forward cache.
+let checkingAccess = false;
+async function refreshAccess() {
+  if (!currentUser || document.hidden || checkingAccess) return;
+  checkingAccess = true;
+  try {
+    const data = await apiRequest("/auth/me", {cache:"no-store"});
+    if (currentUser && currentUser.id !== data.user.id) location.reload();
+  } catch { /* apiRequest handles 401. Keep the current view on network loss. */ }
+  finally { checkingAccess = false; }
+}
+window.addEventListener("pageshow", e => { if (e.persisted) refreshAccess(); });
+document.addEventListener("visibilitychange", refreshAccess);
+setInterval(refreshAccess, 60000);
 
-    return;
-  }
+async function checkExistingSession() {
+  document.documentElement.classList.add("restoring-session");
 
   prepareDashboard();
   try {
@@ -4346,15 +4425,10 @@ async function checkExistingSession() {
 
     await loadTransactions();
   } catch {
-    authToken =
-      null;
 
     currentUser =
       null;
 
-    localStorage.removeItem(
-      "authToken"
-    );
 
     showAuth();
   }
@@ -4410,7 +4484,12 @@ verifyOtpBtn?.addEventListener(
 
 logoutBtn?.addEventListener(
   "click",
-  logout
+  () => {
+    allDevices.checked = false;
+    allDevices.onchange();
+    signOutPanel.querySelector(".access-error").textContent = "";
+    signOutPanel.showModal();
+  }
 );
 
 transactionForm?.addEventListener(

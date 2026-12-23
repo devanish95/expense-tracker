@@ -975,7 +975,8 @@ input[type="date"].form-control {
     display: none;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     height: 32px;
     min-height: 32px;
     padding: 6px 9px;
@@ -1344,7 +1345,8 @@ input[type="date"].form-control {
     gap: 4px;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     height: 30px;
     min-height: 30px;
     padding: 5px 7px;
@@ -1419,7 +1421,8 @@ input[type="date"].form-control {
     gap: 3px;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     height: 27px;
     min-height: 27px;
     padding: 4px 6px;
@@ -1871,7 +1874,8 @@ input[type="date"].form-control {
     gap: 4px;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     height: 29px;
     min-height: 29px;
     padding: 5px 7px;
@@ -2210,7 +2214,8 @@ input[type="date"].form-control {
     color: var(--text-secondary) !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     flex: 0 0 auto !important;
     height: 30px !important;
     min-height: 30px !important;
@@ -2294,7 +2299,8 @@ input[type="date"].form-control {
     font-size: 8px !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     padding: 5px 6px !important;
     font-size: 8px !important;
   }
@@ -2317,7 +2323,8 @@ input[type="date"].form-control {
     font-size: 7px !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     padding: 4px 5px !important;
     font-size: 7px !important;
   }
@@ -2390,7 +2397,8 @@ input[type="date"].form-control {
     display: none !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -2421,7 +2429,8 @@ input[type="date"].form-control {
     font-size: 13px !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     font-size: 8px !important;
     padding: 5px 7px !important;
   }
@@ -2452,7 +2461,8 @@ input[type="date"].form-control {
     flex-basis: 26px !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     height: 26px !important;
     min-height: 26px !important;
     padding: 4px 5px !important;
@@ -2568,7 +2578,8 @@ input[type="date"].form-control {
     display: none !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     width: auto !important;
     min-width: 0 !important;
     height: 30px !important;
@@ -2672,7 +2683,8 @@ input[type="date"].form-control {
     gap: 4px !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     height: 27px !important;
     min-height: 27px !important;
     padding: 4px 6px !important;
@@ -2765,7 +2777,8 @@ input[type="date"].form-control {
     font-size: 12px !important;
   }
 
-  .app-header #logoutBtn {
+  .app-header .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     flex: 0 0 auto !important;
     margin-left: auto !important;
     white-space: nowrap !important;
@@ -2804,7 +2817,8 @@ input[type="date"].form-control {
     font-size: 8px !important;
   }
 
-  .app-header #logoutBtn {
+  .app-header .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     height: 27px !important;
     min-height: 27px !important;
     padding: 4px 6px !important;
@@ -2877,7 +2891,8 @@ input[type="date"].form-control {
     font-size: 14px !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     flex: 0 0 auto !important;
     white-space: nowrap !important;
   }
@@ -2923,7 +2938,8 @@ input[type="date"].form-control {
     font-size: 10px !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     height: 28px !important;
     min-height: 28px !important;
     padding: 4px 7px !important;
@@ -2990,7 +3006,8 @@ input[type="date"].form-control {
     font-size: 0.82rem !important;
   }
 
-  .app-header #logoutBtn {
+  .app-header .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     grid-area: logout !important;
     justify-self: end !important;
     align-self: center !important;
@@ -4342,7 +4359,8 @@ body:has(#themeToggleInput:checked) .auth-tab.active {
     display: none !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     height: 30px !important;
     min-height: 30px !important;
     padding: 5px 8px !important;
@@ -4498,7 +4516,8 @@ body:has(#themeToggleInput:checked) .auth-tab.active {
     flex-basis: 32px !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     height: 29px !important;
     min-height: 29px !important;
     padding: 5px 7px !important;
@@ -4553,7 +4572,8 @@ body:has(#themeToggleInput:checked) .auth-tab.active {
     flex-basis: 30px !important;
   }
 
-  #logoutBtn {
+  .digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {
     font-size: 8px !important;
     padding-left: 6px !important;
     padding-right: 6px !important;
@@ -5868,7 +5888,7 @@ body:has(#themeToggleInput:checked) #dashboardSection {
 .list-panel {
   --ink:#e9eff8; --soft:#9caac0; --line:#ffffff1c; --wash:#ffffff0a;
   --accent:#55dcf6; --tint:#2bc6e51a; --sheet:#131c2c;
-  container-type:inline-size;
+  
 }
 body:has(#themeToggleInput:checked) .list-panel {
   --ink:#17253a; --soft:#53657d; --line:#17365325; --wash:#17365306;
@@ -6101,3 +6121,117 @@ body:has(#themeToggleInput:checked) #txList .transaction-item:hover {background:
   #budgetProgress::after { animation:none !important; }
   #txList .transaction-item:hover { transform:none !important; box-shadow:none !important; }
 }
+
+/* Account verification and session controls */
+dialog.access-panel {
+  --ink:#f1f6ff; --muted:#b1bdd0; --line:#35445c; --tint:#69ddf6; --warn:#ff9188;
+  color:var(--ink); background:#121c2c; border:1px solid var(--line);
+  border-radius:22px; width:min(404px,calc(100vw - 32px)); margin:auto;
+  padding:clamp(20px,6vw,32px); box-shadow:0 24px 72px #02081c55;
+  font:inherit; text-align:left; max-height:90dvh; overflow:auto;
+}
+body:has(#themeToggleInput:checked) dialog.access-panel {
+  --ink:#102138; --muted:#506079; --line:#c4d4e7; --tint:#086a86; --warn:#ad2630;
+  background:#fff; color-scheme:light;
+}
+dialog.access-panel {text-align:center;padding:clamp(18px,5vw,30px);width:min(400px,calc(100vw - 24px));--aqua:#5de2db;--soft:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:0 24px 86px #02091866}
+.access-panel::backdrop {background:#040b19a8;backdrop-filter:blur(5px)}
+.access-panel h2 {margin:0;font-size:1.4rem;line-height:1.25;letter-spacing:-.03em;color:var(--ink)}
+.access-panel p {margin:8px 0 22px;font-size:.9rem;line-height:1.5;color:var(--muted)}
+.access-panel button {display:block;font:inherit;font-weight:650;font-size:.94rem;cursor:pointer;min-height:46px;border:1px solid transparent;border-radius:13px;background:var(--soft);color:var(--ink);transition:filter .16s,transform .16s}
+.access-panel .dismiss {position:absolute;right:9px;top:9px;width:44px;background:transparent;color:var(--muted);font:24px Arial}
+.access-panel .access-main {width:100%;background:linear-gradient(110deg,#63ceeF,var(--aqua));color:#062134}
+.exit-actions {display:grid;grid-template-columns:1fr 1.15fr;gap:12px}
+.exit-actions .access-back {border-color:var(--line)}
+.access-panel button:active {transform:scale(.98)}
+.access-panel :focus-visible {outline:2px solid var(--tint);outline-offset:3px}
+.access-panel button:disabled {opacity:.65;cursor:wait}
+.access-panel .access-error {color:var(--warn);margin:10px 0}
+.access-panel .access-error:empty {display:none}
+.access-panel .remember-choice {display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;text-align:left;gap:10px;color:var(--ink);font-size:.88rem;line-height:1.4;font-weight:600;letter-spacing:normal;text-transform:none;margin:20px 0;cursor:pointer}
+.remember-choice small {display:block;color:var(--muted);font-size:.78rem;font-weight:400;margin-top:3px}
+.access-panel .remember-choice input {appearance:none;flex:none;box-sizing:border-box;margin:0;width:40px;height:24px;border:0;padding:3px;border-radius:20px;background:#697a90;cursor:pointer}
+.remember-choice input::before {content:"";display:block;background:white;border-radius:100%;width:18px;height:18px;transition:transform .18s}
+.remember-choice input:checked {background:#088681}
+#signOutAll:checked {background:#ce4844}
+.remember-choice input:checked::before {transform:translateX(16px)}
+.digits {position:relative;margin:0 -1%;height:56px}
+.digits span {display:grid;grid-template-columns:repeat(6,1fr);position:absolute;inset:0}
+.digits i {border-radius:12px;display:grid;place-items:center;font:600 23px/1 monospace;color:var(--ink);margin:0 3px;border:1px solid var(--line);background:var(--soft)}
+.digits:focus-within i.current {border-color:var(--tint);box-shadow:0 0 0 3px #22d3ee1c}
+.access-panel #securityCode {box-sizing:border-box;position:absolute;inset:0;z-index:1;width:100%;height:100%;font-size:18px;opacity:0;cursor:text;margin:0;padding:0;border:none}
+.digits:focus-within {border-radius:12px;outline:1px solid transparent}
+.digits:focus-within:not(:has(.current)) i {border-color:var(--tint)}
+#logoutBtn {display:inline-flex;gap:7px;align-items:center;justify-content:center;border-radius:12px}
+#logoutBtn svg {width:16px;height:16px}
+@media(max-width:370px){.digits{height:48px}.access-panel .remember-choice {font-size:.81rem}}
+
+/* Verification & logout */
+dialog.access-panel {
+  --accent:#4ae2e3; --surface:#111b2c; --hair:#ffffff18;
+  --action:linear-gradient(112deg,#61e8eb,#54c9ff); --label:#06273b;
+  --glow:#02abc529;
+  width:min(420px,calc(100vw - 28px));padding:24px clamp(16px,5vw,30px) 28px;
+  border:1px solid var(--hair);border-radius:28px;
+}
+#signOutPanel {
+  --accent:#ff947c;--action:linear-gradient(112deg,#c73649,#b31946);--label:white;--glow:#f448582c;
+}
+body:has(#themeToggleInput:checked) dialog.access-panel {
+  --surface:white;--hair:#0b325a1c;--accent:#087f99;
+  --action:linear-gradient(110deg,#007f8e,#0862c4);--label:white;
+}
+body:has(#themeToggleInput:checked) #signOutPanel {--accent:#e44b48;--action:linear-gradient(110deg,#c73649,#b31946)}
+body dialog.access-panel[id] {
+  background:radial-gradient(ellipse 65% 165px at 50% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent),var(--surface);
+  box-shadow:inset 0 1px #ffffff17,0 25px 90px #0009234d;
+}
+.access-art {display:block;width:168px;height:85px;margin:0 auto 12px;color:var(--accent)}
+.access-panel h2 {font-size:clamp(22px,5vw,26px);font-weight:750;letter-spacing:-.035em}
+.access-panel p {margin:6px 0 21px;font-size:.91rem}
+.access-panel button {display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;border-radius:15px;font-size:15px;letter-spacing:-.015em;transition:transform .18s,box-shadow .18s,background-color .18s,filter .18s}
+.access-panel button svg {width:19px;height:19px;transition:transform .2s}
+.access-panel button.dismiss {width:40px;min-height:40px;top:14px;right:14px;border-radius:50%;background:var(--soft)}
+.access-panel .access-main,#signOutHere {
+  color:var(--label);background:var(--action);
+  box-shadow:inset 0 1px 1px #ffffff55,inset 0 -2px 1px #00092920,0 6px 18px var(--glow)
+}
+.access-panel .remember-choice {
+  padding:14px 15px;border-radius:16px;border:1px solid var(--hair);margin:18px 0 20px;
+  background:color-mix(in srgb,var(--ink) 3%,transparent);transition:background-color .2s,border-color .2s
+}
+.access-panel .remember-choice:has(input:checked) {
+  border-color:color-mix(in srgb,var(--accent) 38%,transparent);
+  background:color-mix(in srgb,var(--accent) 7%,transparent)
+}
+.access-panel .remember-choice input {width:44px;height:26px;padding:3px;box-shadow:inset 0 1px 3px #0003}
+.remember-choice input::before {width:20px;height:20px;box-shadow:0 1px 4px #0003}
+.remember-choice input:checked::before {transform:translateX(18px)}
+.remember-choice input:checked {background:#03857e}
+.validity {display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;color:var(--muted);margin-top:12px}
+.validity svg {width:15px;height:15px}
+.digits {margin:0 -3px;height:clamp(46px,13vw,59px)}
+.digits i {border-radius:14px;background:color-mix(in srgb,var(--ink) 3%,transparent);font-family:inherit;font-weight:700;font-size:24px;transition:border-color .16s,box-shadow .16s}
+.digits i:empty::before {content:"";height:3px;width:11px;border-radius:4px;background:var(--muted);opacity:.48}
+.digits:focus-within i.current::before {height:23px;width:2px;opacity:1;background:var(--accent)}
+.digits i:not(:empty) {color:var(--tint);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+#logoutBtn {border-radius:30px;padding:8px 15px;min-height:38px;font-weight:600}
+@media(hover:hover){
+ .access-panel button:enabled:hover {transform:translateY(-2px);filter:brightness(1.07)}
+ .access-panel .access-back:hover {background:color-mix(in srgb,var(--ink) 11%,transparent)}
+ .access-panel button:enabled:hover svg {transform:translateX(3px)}
+ .access-panel button.dismiss:hover svg {transform:rotate(90deg)}
+ .access-panel .remember-choice:hover {border-color:var(--accent)}
+}
+.access-panel button:enabled:active {transform:scale(.966)}
+.access-panel button:disabled:not(.access-back) svg {display:none}
+.access-panel button:disabled:not(.access-back)::before {content:"";width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:access-spin .8s linear infinite}
+@keyframes access-spin {to{transform:rotate(360deg)}}
+@media(max-width:390px){
+ .access-panel .remember-choice {padding:12px;gap:7px}
+ .exit-actions {gap:8px;grid-template-columns:1fr 1.3fr}
+ .access-panel button{font-size:14px;gap:5px}
+ .remember-choice small {font-size:12px}
+}
+@media(max-height:590px){.access-art {display:none}dialog.access-panel{padding-block:20px}.access-panel h2{font-size:20px}.access-panel .remember-choice{margin:12px 0}.access-panel .dismiss{top:4px;right:4px}}
+@media(prefers-reduced-motion:reduce){.access-panel *,.access-panel *::before {animation:none!important;transition:none!important;transform:none}.remember-choice input:checked::before{transform:translateX(18px)}}

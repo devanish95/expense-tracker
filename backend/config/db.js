@@ -27,7 +27,7 @@ const connectDB = async () => {
       cachedConnection = mongooseInstance;
 
       console.log(
-        `✓ MongoDB Connected: ${mongooseInstance.connection.host}`
+        "MongoDB connected"
       );
 
       return mongooseInstance;
@@ -36,7 +36,7 @@ const connectDB = async () => {
       connectionPromise = null;
 
       console.error(
-        `✗ MongoDB Connection Error: ${error.message}`
+        "MongoDB connection failed"
       );
 
       throw error;

@@ -32,7 +32,6 @@ const getBudget = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Get budget error:", error);
 
     return res.status(500).json({
       success: false,
@@ -93,7 +92,6 @@ const saveBudget = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Save budget error:", error);
 
     return res.status(500).json({
       success: false,
@@ -133,7 +131,6 @@ const deleteBudget = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Delete budget error:", error);
 
     return res.status(500).json({
       success: false,

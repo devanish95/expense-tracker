@@ -1,5 +1,4 @@
 const express = require("express");
-const cors = require("cors");
 const path = require("path");
 const dotenv = require("dotenv");
 
@@ -7,6 +6,8 @@ const dotenv = require("dotenv");
 dotenv.config({
   path: path.join(__dirname, ".env")
 });
+
+const security = require("./middleware/security");
 
 // Import routes
 const authRoutes = require("./routes/authRoutes");
@@ -23,8 +24,10 @@ const budgetRoutes = require(
 const app = express();
 
 // Middleware
-app.use(cors());
-app.use(express.json());
+app.disable("x-powered-by");
+app.use(security.headers);
+app.use("/api", security.sameOrigin);
+app.use(express.json({limit:"32kb"}));
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
@@ -77,7 +80,7 @@ app.use("/api/*", (req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error("Server error:", err.stack);
+
 
   if (res.headersSent) {
     return next(err);
@@ -111,7 +114,7 @@ if (require.main === module) {
     .catch((error) => {
       console.error(
         "Failed to connect to MongoDB:",
-        error.message
+        "Check configuration and database availability."
       );
 
       process.exitCode = 1;

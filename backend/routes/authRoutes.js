@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 
 const {
+  logout, logoutAll, ipLimit,
   registerUser,
   loginUser,
   googleLogin,
@@ -14,6 +15,10 @@ const {
 } = require('../controllers/authController');
 
 const { protect } = require('../middleware/authMiddleware');
+
+router.use(ipLimit);
+router.post('/logout', logout);
+router.post('/logout-all', protect, logoutAll);
 
 router.post('/register', registerUser);
 

@@ -1,4 +1,4 @@
-const jwt = require("jsonwebtoken");
+const sessions = require("./sessions");
 const User = require("../models/User");
 
 async function protect(req, res, next) {
@@ -8,22 +8,9 @@ async function protect(req, res, next) {
     message: "Session expired. Please sign in again."
   });
 
-  const match = /^Bearer\s+(\S+)$/i.exec(
-    req.headers.authorization || ""
-  );
-
-  if (!match) return deny();
-
   let claims;
-
   try {
-    claims = jwt.verify(
-      match[1],
-      process.env.JWT_SECRET,
-      {
-        algorithms: ["HS256"]
-      }
-    );
+    claims = sessions.read(req);
   } catch {
     return deny();
   }
@@ -37,6 +24,7 @@ async function protect(req, res, next) {
   }
 
   try {
+    if (await sessions.revoked(claims.jti)) return deny();
     const user = await User.findById(
       claims.id
     ).select("_id name email __v");
